@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rockit2ya 🚀 Vibe Central — Johnny Rockit2ya</title>
+<meta name="description" content="Rockit2ya 🚀 Vibe Central — the official music site of Johnny Rockit2ya. House, Progressive and Melodic Trance. Singles, mixes and music videos.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Great+Vibes&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#06030d; --panel:#0e0722; --panel2:#150a30;
+    --pink:#ff2ea6; --magenta:#c724ff; --cyan:#00e5ff; --blue:#2f7bff;
+    --text:#f4f0ff; --muted:#b9aede;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; overflow-x:hidden;}
+  body::before{content:""; position:fixed; inset:0; z-index:-1;
+    background:
+      radial-gradient(60rem 30rem at 15% -10%, rgba(199,36,255,.28), transparent 60%),
+      radial-gradient(50rem 26rem at 90% 0%, rgba(0,229,255,.20), transparent 60%),
+      radial-gradient(70rem 40rem at 50% 115%, rgba(255,46,166,.16), transparent 60%),
+      linear-gradient(180deg,#070313 0%, #06030d 40%, #0a0418 100%);}
+  a{color:var(--cyan); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 16px 64px;}
+  header.hero{text-align:center; padding:56px 12px 10px;}
+  .chrome{font-family:'Archivo Black',sans-serif; text-transform:uppercase; line-height:.95; letter-spacing:.01em;
+    font-size:clamp(2.6rem, 10vw, 6.2rem);
+    background:linear-gradient(180deg,#fdfdff 0%, #c9d4ff 22%, #5f6f9e 40%, #eef3ff 52%, #8fa3d9 63%, #f8fbff 78%, #6d7ea8 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(0,229,255,.35)) drop-shadow(0 6px 22px rgba(199,36,255,.35));}
+  .chrome.small{font-size:clamp(1.5rem, 5.5vw, 2.6rem);}
+  .hero .vibe{font-family:'Archivo Black',sans-serif; font-size:clamp(1.3rem,5vw,2.4rem); letter-spacing:.14em; text-transform:uppercase;
+    background:linear-gradient(90deg,var(--pink),var(--magenta),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent; margin-top:6px;}
+  .signature{font-family:'Great Vibes',cursive; font-size:clamp(2rem,6vw,3.2rem); color:#fff; text-shadow:0 0 18px rgba(255,46,166,.65); margin-top:2px;}
+  .tagline{font-size:clamp(1rem,3.4vw,1.25rem); color:var(--text); margin-top:14px;}
+  .about{color:var(--muted); max-width:640px; margin:10px auto 0; line-height:1.55; font-size:.98rem;}
+  section{margin-top:52px;}
+  h2.sec{font-family:'Archivo Black',sans-serif; text-transform:uppercase; font-size:clamp(1.4rem,4.5vw,2rem); letter-spacing:.03em;
+    background:linear-gradient(180deg,#fdfdff 0%, #c9d4ff 25%, #5f6f9e 45%, #eef3ff 55%, #8fa3d9 68%, #f8fbff 82%, #6d7ea8 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; margin-bottom:6px;}
+  .secsub{color:var(--muted); margin-bottom:18px; font-size:.95rem;}
+  .playerbox{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid rgba(0,229,255,.35); border-radius:16px; padding:14px; box-shadow:0 0 0 1px rgba(255,46,166,.12), 0 18px 50px rgba(0,0,0,.5);}
+  .playerbox h3{font-size:1rem; margin:2px 2px 10px; color:var(--text);}
+  .playerbox h3 span{color:var(--pink);}
+  .frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:#000;}
+  .frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .frame.sc{aspect-ratio:auto; height:166px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:18px;}
+  .grid.widegrid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015)); border:1px solid rgba(185,174,222,.16); border-radius:14px; padding:10px; transition:transform .15s ease, border-color .15s ease;}
+  .card:hover{transform:translateY(-3px); border-color:rgba(0,229,255,.5);}
+  .card .art{position:relative; display:block; width:100%; border:0; padding:0; background:none; cursor:pointer; border-radius:9px; overflow:hidden;}
+  .card .art img{display:block; width:100%; height:auto; aspect-ratio:1/1; object-fit:cover;}
+  .card .art.wide img{aspect-ratio:4/3;}
+  .playbtn{position:absolute; right:8px; bottom:8px; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:rgba(6,3,13,.72); color:#fff; font-size:.95rem; border:1px solid rgba(0,229,255,.7); box-shadow:0 0 14px rgba(255,46,166,.55);}
+  .card h3{font-size:.95rem; line-height:1.35; margin:10px 2px 4px; font-weight:600;}
+  .card h3 a{color:var(--text);}
+  .card h3 a:hover{color:var(--cyan); text-decoration:none;}
+  .meta{color:var(--muted); font-size:.82rem; margin:0 2px 2px;}
+  .socials{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px;}
+  .social{display:block; background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid rgba(185,174,222,.2); border-radius:14px; padding:18px; color:var(--text);}
+  .social:hover{border-color:var(--pink); text-decoration:none;}
+  .social .plat{font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:.8rem; color:var(--cyan);}
+  .social .count{font-family:'Archivo Black',sans-serif; font-size:1.9rem; margin:6px 0 2px;}
+  .social .lbl{color:var(--muted); font-size:.85rem;}
+  .social .handle{color:var(--pink); font-size:.9rem; margin-top:6px; display:block;}
+  footer{margin-top:64px; text-align:center; color:var(--muted); line-height:1.6;}
+  footer .sig{font-family:'Great Vibes',cursive; font-size:2.2rem; color:#fff; text-shadow:0 0 16px rgba(0,229,255,.5);}
+  footer .signoff{max-width:620px; margin:10px auto 0; color:var(--text);}
+  .note{color:var(--muted); font-size:.9rem; margin-top:14px;}
+  @media (max-width:520px){ .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="chrome">Rockit2ya</div>
+    <div class="vibe">🚀 Vibe Central</div>
+    <div class="signature">Johnny Rockit2ya</div>
+    <p class="tagline">Johnny Rockit2ya's showcase of the best ❤️ ✌️ 🍗</p>
+    <p class="about">Mission Leader Johnny Rockit2ya 🚀 — Vietnamese-American producer, DJ, and sonic storyteller based in Washington, DC, bringing the Rockit2ya Vibe to the galaxies through House, Progressive, and Melodic Trance charged with heart, healing, and hypnotic grooves.</p>
+  </header>
+
+  <section id="spotlight">
+    <h2 class="sec">Spotlight</h2>
+    <p class="secsub">Newest release — the official music video.</p>
+    <div class="playerbox">
+      <h3><span>▶</span> Not Enough — Official Music Video | Johnny Rockit2ya</h3>
+      <div class="frame">
+        <iframe src="https://www.youtube.com/embed/Uaj54QCVcac?rel=0" title="Not Enough - Official Music Video | Johnny Rockit2ya" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section id="player">
+    <h2 class="sec">Now Playing</h2>
+    <p class="secsub">Tap any track or video below and it plays right here.</p>
+    <div class="playerbox">
+      <h3><span>▶</span> <span id="nowplaying" style="color:var(--text)">Pick a track or video</span></h3>
+      <div class="frame sc" id="playerframe" style="display:none"></div>
+      <p class="meta" id="playerhint">The player loads when you choose something to play.</p>
+    </div>
+  </section>
+
+  <section id="singles">
+    <h2 class="sec">SoundCloud Singles</h2>
+    <p class="secsub">The latest singles — tap the artwork to play, tap the title to open on SoundCloud.</p>
+    <div class="grid">
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_unrequited-love_hd','Unrequited Love')" aria-label="Play Unrequited Love">
+    <img src="https://i1.sndcdn.com/artworks-EeMeCGccZOTYQqwm-7lTgRw-t500x500.jpg" alt="Unrequited Love artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/rockit2ya_unrequited-love_hd" target="_blank" rel="noopener">Unrequited Love</a></h3>
+  <p class="meta">4:52 · 121 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_not-enough-v5_hd-wav','Not Enough')" aria-label="Play Not Enough">
+    <img src="https://i1.sndcdn.com/artworks-8t0mj9nx1lwi4W17-V50joQ-t500x500.jpg" alt="Not Enough artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/rockit2ya_not-enough-v5_hd-wav" target="_blank" rel="noopener">Not Enough</a></h3>
+  <p class="meta">4:33 · 128 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/drive','Drive')" aria-label="Play Drive">
+    <img src="https://i1.sndcdn.com/artworks-fHWBpjzhygzOo6WK-H1bHDg-t500x500.jpg" alt="Drive artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/drive" target="_blank" rel="noopener">Drive</a></h3>
+  <p class="meta">4:07 · 317 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/drive-v2','Drive v2')" aria-label="Play Drive v2">
+    <img src="https://i1.sndcdn.com/artworks-BzzSQG2gzFB0ulrX-cUhVyA-t500x500.jpg" alt="Drive v2 artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/drive-v2" target="_blank" rel="noopener">Drive v2</a></h3>
+  <p class="meta">3:34 · 169 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/addicted-to-love','Addicted to Love')" aria-label="Play Addicted to Love">
+    <img src="https://i1.sndcdn.com/artworks-FCDZNFu732jME1t7-4jlTKg-t500x500.jpg" alt="Addicted to Love artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/addicted-to-love" target="_blank" rel="noopener">Addicted to Love</a></h3>
+  <p class="meta">4:00 · 1,877 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/emastered_you-are-my-life-the','You Are My Life')" aria-label="Play You Are My Life">
+    <img src="https://i1.sndcdn.com/artworks-y8wrXHAdCtqD4ZYd-HWDDvQ-t500x500.jpg" alt="You Are My Life artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/emastered_you-are-my-life-the" target="_blank" rel="noopener">You Are My Life</a></h3>
+  <p class="meta">5:09 · 12 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/wake-up-rockit2ya-mix','Wake Up (Rockit2ya Mix)')" aria-label="Play Wake Up (Rockit2ya Mix)">
+    <img src="https://i1.sndcdn.com/artworks-ZjoTLeApfN8Zwxzt-yqe3nQ-t500x500.jpg" alt="Wake Up (Rockit2ya Mix) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/wake-up-rockit2ya-mix" target="_blank" rel="noopener">Wake Up (Rockit2ya Mix)</a></h3>
+  <p class="meta">4:20 · 1 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_wake-up-breakbeat','Wake Up (Breakbeat Mix)')" aria-label="Play Wake Up (Breakbeat Mix)">
+    <img src="https://i1.sndcdn.com/artworks-xx2NdNjRWWLfITkK-pBPX6A-t500x500.jpg" alt="Wake Up (Breakbeat Mix) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/rockit2ya_wake-up-breakbeat" target="_blank" rel="noopener">Wake Up (Breakbeat Mix)</a></h3>
+  <p class="meta">4:17 · 4 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_wake-up-groove','Wake Up (Groove Mix)')" aria-label="Play Wake Up (Groove Mix)">
+    <img src="https://i1.sndcdn.com/artworks-Ltm8N4rwmSv95qzd-E0nSMA-t500x500.jpg" alt="Wake Up (Groove Mix) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/rockit2ya_wake-up-groove" target="_blank" rel="noopener">Wake Up (Groove Mix)</a></h3>
+  <p class="meta">4:20 · 5 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/wake-up-acoustic-love','Wake Up (Acoustic Love)')" aria-label="Play Wake Up (Acoustic Love)">
+    <img src="https://i1.sndcdn.com/artworks-nSYTqclAfPIryQpU-ISwSJw-t500x500.jpg" alt="Wake Up (Acoustic Love) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/wake-up-acoustic-love" target="_blank" rel="noopener">Wake Up (Acoustic Love)</a></h3>
+  <p class="meta">4:17 · 18 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/not-enough-vietnamese-hot','Not Enough (Vietnamese Hot 🔥)')" aria-label="Play Not Enough (Vietnamese Hot 🔥)">
+    <img src="https://i1.sndcdn.com/artworks-8t0mj9nx1lwi4W17-V50joQ-t500x500.jpg" alt="Not Enough (Vietnamese Hot 🔥) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/not-enough-vietnamese-hot" target="_blank" rel="noopener">Not Enough (Vietnamese Hot 🔥)</a></h3>
+  <p class="meta">4:38 · 18 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/never-fall-again','Never Fall Again')" aria-label="Play Never Fall Again">
+    <img src="https://i1.sndcdn.com/artworks-2J4RTlAGjO8SMGd2-0D1S0Q-t500x500.jpg" alt="Never Fall Again artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/never-fall-again" target="_blank" rel="noopener">Never Fall Again</a></h3>
+  <p class="meta">4:36 · 183 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/better-v10','Better (Rockit2ya 🚀 Mix)')" aria-label="Play Better (Rockit2ya 🚀 Mix)">
+    <img src="https://i1.sndcdn.com/artworks-0OeIyXDANqg4P7z4-eKXgCQ-t500x500.jpg" alt="Better (Rockit2ya 🚀 Mix) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/better-v10" target="_blank" rel="noopener">Better (Rockit2ya 🚀 Mix)</a></h3>
+  <p class="meta">3:58 · 264 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/casualties-of-love','Casualties of Love')" aria-label="Play Casualties of Love">
+    <img src="https://i1.sndcdn.com/artworks-GZ1GXyTvCeLiWFT6-xJv4rg-t500x500.jpg" alt="Casualties of Love artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/casualties-of-love" target="_blank" rel="noopener">Casualties of Love</a></h3>
+  <p class="meta">5:14 · 160 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/what-could-have-been-trance-2','What Could Have Been (Trance)')" aria-label="Play What Could Have Been (Trance)">
+    <img src="https://i1.sndcdn.com/artworks-xKZjDfX70BckddDP-LvJawQ-t500x500.jpg" alt="What Could Have Been (Trance) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/what-could-have-been-trance-2" target="_blank" rel="noopener">What Could Have Been (Trance)</a></h3>
+  <p class="meta">5:00 · 166 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/what-could-have-been-2','What Could Have Been')" aria-label="Play What Could Have Been">
+    <img src="https://i1.sndcdn.com/artworks-xKZjDfX70BckddDP-LvJawQ-t500x500.jpg" alt="What Could Have Been artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/what-could-have-been-2" target="_blank" rel="noopener">What Could Have Been</a></h3>
+  <p class="meta">5:04 · 1,417 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_truth_hd-wav','Truth')" aria-label="Play Truth">
+    <img src="https://i1.sndcdn.com/artworks-SRyBSkbrWXEPIfFX-Wnd3Sg-t500x500.jpg" alt="Truth artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/rockit2ya_truth_hd-wav" target="_blank" rel="noopener">Truth</a></h3>
+  <p class="meta">5:59 · 213 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/proghouse-v5-when-the-night','When the Night Drifts (ProgHouse)')" aria-label="Play When the Night Drifts (ProgHouse)">
+    <img src="https://i1.sndcdn.com/artworks-L8cWrBz7cDZdwaPj-ayqKKA-t500x500.jpg" alt="When the Night Drifts (ProgHouse) artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/proghouse-v5-when-the-night" target="_blank" rel="noopener">When the Night Drifts (ProgHouse)</a></h3>
+  <p class="meta">3:29 · 238 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/finally-me','Finally Me')" aria-label="Play Finally Me">
+    <img src="https://i1.sndcdn.com/artworks-OeKnA5rFNjQ4k95t-3Qcvvg-t500x500.jpg" alt="Finally Me artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/finally-me" target="_blank" rel="noopener">Finally Me</a></h3>
+  <p class="meta">4:49 · 277 plays</p>
+</article>
+    </div>
+    <p class="note">That's the latest 19 of <strong>111 tracks</strong> — the full SoundCloud catalog lives on the <a href="https://soundcloud.com/johnnyrockit2ya" target="_blank" rel="noopener">Johnny Rockit2ya SoundCloud profile</a>.</p>
+  </section>
+
+  <section id="mixes">
+    <h2 class="sec">SoundCloud Mixes</h2>
+    <p class="secsub">Long-form DJ sets for the deep journey.</p>
+    <div class="grid widegrid">
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/tranceformers-rockit2ya-june','TranceFormers Sonic Boom - Rockit2ya June 2026')" aria-label="Play TranceFormers Sonic Boom - Rockit2ya June 2026">
+    <img src="https://i1.sndcdn.com/artworks-gNi0JOA0ZpMujYLX-CyrugQ-t500x500.jpg" alt="TranceFormers Sonic Boom - Rockit2ya June 2026 artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/tranceformers-rockit2ya-june" target="_blank" rel="noopener">TranceFormers Sonic Boom - Rockit2ya June 2026</a></h3>
+  <p class="meta">1:30:34 · 22 plays</p>
+</article>
+<article class="card">
+  <button class="art" onclick="playSC('https://soundcloud.com/johnnyrockit2ya/johnny-rockit2ya-discovery','Rockit2ya 🚀 Feel the Vibe')" aria-label="Play Rockit2ya 🚀 Feel the Vibe">
+    <img src="https://i1.sndcdn.com/artworks-TAn9q5yxtIs5UN3F-t0si8Q-t500x500.jpg" alt="Rockit2ya 🚀 Feel the Vibe artwork" loading="lazy" width="500" height="500">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://soundcloud.com/johnnyrockit2ya/johnny-rockit2ya-discovery" target="_blank" rel="noopener">Rockit2ya 🚀 Feel the Vibe</a></h3>
+  <p class="meta">28:59 · 67 plays</p>
+</article>
+    </div>
+  </section>
+
+  <section id="videos">
+    <h2 class="sec">YouTube Videos</h2>
+    <p class="secsub">Official music videos and mixes — tap a thumbnail to play, tap the title to open on YouTube.</p>
+    <div class="grid widegrid">
+<article class="card">
+  <button class="art wide" onclick="playYT('i-t3jr1Y_XY','Built for Speed 🚀')" aria-label="Play Built for Speed 🚀">
+    <img src="https://i2.ytimg.com/vi/i-t3jr1Y_XY/hqdefault.jpg" alt="Built for Speed 🚀 thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=i-t3jr1Y_XY" target="_blank" rel="noopener">Built for Speed 🚀</a></h3>
+  <p class="meta">46 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('UTu1UMhX030','Upcoming release of my new song in collaboration with my brother @worldholdonpodcast #Drive')" aria-label="Play Upcoming release of my new song in collaboration with my brother @worldholdonpodcast #Drive">
+    <img src="https://i2.ytimg.com/vi/UTu1UMhX030/hqdefault.jpg" alt="Upcoming release of my new song in collaboration with my brother @worldholdonpodcast #Drive thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=UTu1UMhX030" target="_blank" rel="noopener">Upcoming release of my new song in collaboration with my brother @worldholdonpodcast #Drive</a></h3>
+  <p class="meta">16 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('Uaj54QCVcac','Not Enough - Official Music Video | Johnny Rockit2ya')" aria-label="Play Not Enough - Official Music Video | Johnny Rockit2ya">
+    <img src="https://i2.ytimg.com/vi/Uaj54QCVcac/hqdefault.jpg" alt="Not Enough - Official Music Video | Johnny Rockit2ya thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=Uaj54QCVcac" target="_blank" rel="noopener">Not Enough - Official Music Video | Johnny Rockit2ya</a></h3>
+  <p class="meta">4:32 · 10 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('5TDLT9oOuoA','Drive - Official Music Video | Johnny Rockit2ya')" aria-label="Play Drive - Official Music Video | Johnny Rockit2ya">
+    <img src="https://i2.ytimg.com/vi/5TDLT9oOuoA/hqdefault.jpg" alt="Drive - Official Music Video | Johnny Rockit2ya thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=5TDLT9oOuoA" target="_blank" rel="noopener">Drive - Official Music Video | Johnny Rockit2ya</a></h3>
+  <p class="meta">4:07 · 23 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('Rtr1seO1Tcc','DRIVE - November 2026 (@JohnnyRockit2ya &amp; @worldholdonpodcast')" aria-label="Play DRIVE - November 2026 (@JohnnyRockit2ya &amp; @worldholdonpodcast">
+    <img src="https://i3.ytimg.com/vi/Rtr1seO1Tcc/hqdefault.jpg" alt="DRIVE - November 2026 (@JohnnyRockit2ya &amp; @worldholdonpodcast thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=Rtr1seO1Tcc" target="_blank" rel="noopener">DRIVE - November 2026 (@JohnnyRockit2ya &amp; @worldholdonpodcast</a></h3>
+  <p class="meta">3:32 · 18 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('CwzufiZK6iI','What Could Have Been - Official Music Video | Johnny Rockit2ya 🚀')" aria-label="Play What Could Have Been - Official Music Video | Johnny Rockit2ya 🚀">
+    <img src="https://i4.ytimg.com/vi/CwzufiZK6iI/hqdefault.jpg" alt="What Could Have Been - Official Music Video | Johnny Rockit2ya 🚀 thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=CwzufiZK6iI" target="_blank" rel="noopener">What Could Have Been - Official Music Video | Johnny Rockit2ya 🚀</a></h3>
+  <p class="meta">5:04 · 216 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('jUGre3e-xPw','Truth - Official Music Video | Johnny Rockit2ya 🚀')" aria-label="Play Truth - Official Music Video | Johnny Rockit2ya 🚀">
+    <img src="https://i3.ytimg.com/vi/jUGre3e-xPw/hqdefault.jpg" alt="Truth - Official Music Video | Johnny Rockit2ya 🚀 thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=jUGre3e-xPw" target="_blank" rel="noopener">Truth - Official Music Video | Johnny Rockit2ya 🚀</a></h3>
+  <p class="meta">6:04 · 530 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('BqyPGjqrf6w','Truth')" aria-label="Play Truth">
+    <img src="https://i3.ytimg.com/vi/BqyPGjqrf6w/hqdefault.jpg" alt="Truth thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=BqyPGjqrf6w" target="_blank" rel="noopener">Truth</a></h3>
+  <p class="meta">5:59 · 83 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('mCTvVw9wxmk','Finally Me')" aria-label="Play Finally Me">
+    <img src="https://i2.ytimg.com/vi/mCTvVw9wxmk/hqdefault.jpg" alt="Finally Me thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=mCTvVw9wxmk" target="_blank" rel="noopener">Finally Me</a></h3>
+  <p class="meta">4:50 · 83 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('DnFowFy4fgY','When the Night Drifts')" aria-label="Play When the Night Drifts">
+    <img src="https://i1.ytimg.com/vi/DnFowFy4fgY/hqdefault.jpg" alt="When the Night Drifts thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=DnFowFy4fgY" target="_blank" rel="noopener">When the Night Drifts</a></h3>
+  <p class="meta">3:31 · 39 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('za9UqODeVCg','Johnny Rockit2ya In the Mix - May 2026')" aria-label="Play Johnny Rockit2ya In the Mix - May 2026">
+    <img src="https://i3.ytimg.com/vi/za9UqODeVCg/hqdefault.jpg" alt="Johnny Rockit2ya In the Mix - May 2026 thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=za9UqODeVCg" target="_blank" rel="noopener">Johnny Rockit2ya In the Mix - May 2026</a></h3>
+  <p class="meta">18:00 · 112 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('ErlDF2sTjhQ','What Was I Made For? (Rockit2ya Drum &amp; Bass)')" aria-label="Play What Was I Made For? (Rockit2ya Drum &amp; Bass)">
+    <img src="https://i2.ytimg.com/vi/ErlDF2sTjhQ/hqdefault.jpg" alt="What Was I Made For? (Rockit2ya Drum &amp; Bass) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=ErlDF2sTjhQ" target="_blank" rel="noopener">What Was I Made For? (Rockit2ya Drum &amp; Bass)</a></h3>
+  <p class="meta">4:07 · 65 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('5ubJMCi3Mww','Rockit2ya 🚀 Feel the Vibe')" aria-label="Play Rockit2ya 🚀 Feel the Vibe">
+    <img src="https://i2.ytimg.com/vi/5ubJMCi3Mww/hqdefault.jpg" alt="Rockit2ya 🚀 Feel the Vibe thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=5ubJMCi3Mww" target="_blank" rel="noopener">Rockit2ya 🚀 Feel the Vibe</a></h3>
+  <p class="meta">29:00 · 175 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('WG9u8BgoV6Y','YOU (Forever Mix)')" aria-label="Play YOU (Forever Mix)">
+    <img src="https://i4.ytimg.com/vi/WG9u8BgoV6Y/hqdefault.jpg" alt="YOU (Forever Mix) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=WG9u8BgoV6Y" target="_blank" rel="noopener">YOU (Forever Mix)</a></h3>
+  <p class="meta">4:03 · 55 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('j7lqBqfqxKI','Is This Love (Rockit2ya MiniMix)')" aria-label="Play Is This Love (Rockit2ya MiniMix)">
+    <img src="https://i3.ytimg.com/vi/j7lqBqfqxKI/hqdefault.jpg" alt="Is This Love (Rockit2ya MiniMix) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=j7lqBqfqxKI" target="_blank" rel="noopener">Is This Love (Rockit2ya MiniMix)</a></h3>
+  <p class="meta">44:19 · 80 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('oGvsGjOAS2A','The Hard Road')" aria-label="Play The Hard Road">
+    <img src="https://i.ytimg.com/vi/oGvsGjOAS2A/hqdefault.jpg" alt="The Hard Road thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=oGvsGjOAS2A" target="_blank" rel="noopener">The Hard Road</a></h3>
+  <p class="meta">3:43 · 608 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('7DhFSbGf458','Is This Love (Hearts on Fire Mix)')" aria-label="Play Is This Love (Hearts on Fire Mix)">
+    <img src="https://i.ytimg.com/vi/7DhFSbGf458/hqdefault.jpg" alt="Is This Love (Hearts on Fire Mix) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=7DhFSbGf458" target="_blank" rel="noopener">Is This Love (Hearts on Fire Mix)</a></h3>
+  <p class="meta">4:23 · 78 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('8lafGXcc5vM','When the Night Drifts - Starlight Mix 💫')" aria-label="Play When the Night Drifts - Starlight Mix 💫">
+    <img src="https://i.ytimg.com/vi/8lafGXcc5vM/hqdefault.jpg" alt="When the Night Drifts - Starlight Mix 💫 thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=8lafGXcc5vM" target="_blank" rel="noopener">When the Night Drifts - Starlight Mix 💫</a></h3>
+  <p class="meta">3:25 · 2.8K views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('vueaGPcq1gQ','Hot (Pink Lemonade Mix) – Official Music Video')" aria-label="Play Hot (Pink Lemonade Mix) – Official Music Video">
+    <img src="https://i.ytimg.com/vi/vueaGPcq1gQ/hqdefault.jpg" alt="Hot (Pink Lemonade Mix) – Official Music Video thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=vueaGPcq1gQ" target="_blank" rel="noopener">Hot (Pink Lemonade Mix) – Official Music Video</a></h3>
+  <p class="meta">3:14 · 3.3K views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('8_L_MTwADY4','The Hard Road (Her Journey)')" aria-label="Play The Hard Road (Her Journey)">
+    <img src="https://i.ytimg.com/vi/8_L_MTwADY4/hqdefault.jpg" alt="The Hard Road (Her Journey) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=8_L_MTwADY4" target="_blank" rel="noopener">The Hard Road (Her Journey)</a></h3>
+  <p class="meta">4:19 · 4K views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('xvrYCX_ots4','Love You Till the End – Official 4K Video')" aria-label="Play Love You Till the End – Official 4K Video">
+    <img src="https://i.ytimg.com/vi/xvrYCX_ots4/hqdefault.jpg" alt="Love You Till the End – Official 4K Video thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=xvrYCX_ots4" target="_blank" rel="noopener">Love You Till the End – Official 4K Video</a></h3>
+  <p class="meta">3:32 · 64K views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('o5WSVfdEw3U','🎧 &quot;YOU&quot; – Official Music Video | Johnny Rockit2ya 🚀')" aria-label="Play 🎧 &quot;YOU&quot; – Official Music Video | Johnny Rockit2ya 🚀">
+    <img src="https://i.ytimg.com/vi/o5WSVfdEw3U/hqdefault.jpg" alt="🎧 &quot;YOU&quot; – Official Music Video | Johnny Rockit2ya 🚀 thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=o5WSVfdEw3U" target="_blank" rel="noopener">🎧 &quot;YOU&quot; – Official Music Video | Johnny Rockit2ya 🚀</a></h3>
+  <p class="meta">4:28 · 87K views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('p22LZELh-lU','Is This Love (Breakbeat Mix)')" aria-label="Play Is This Love (Breakbeat Mix)">
+    <img src="https://i.ytimg.com/vi/p22LZELh-lU/hqdefault.jpg" alt="Is This Love (Breakbeat Mix) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=p22LZELh-lU" target="_blank" rel="noopener">Is This Love (Breakbeat Mix)</a></h3>
+  <p class="meta">4:13 · 324 views</p>
+</article>
+<article class="card">
+  <button class="art wide" onclick="playYT('Quhb-Hks7tc','Is This Love (Progressive House Mix)')" aria-label="Play Is This Love (Progressive House Mix)">
+    <img src="https://i.ytimg.com/vi/Quhb-Hks7tc/hqdefault.jpg" alt="Is This Love (Progressive House Mix) thumbnail" loading="lazy" width="480" height="360">
+    <span class="playbtn">▶</span>
+  </button>
+  <h3><a href="https://www.youtube.com/watch?v=Quhb-Hks7tc" target="_blank" rel="noopener">Is This Love (Progressive House Mix)</a></h3>
+  <p class="meta">4:48 · 431 views</p>
+</article>
+    </div>
+  </section>
+
+  <section id="follow">
+    <h2 class="sec">Follow the Mission</h2>
+    <p class="secsub">Join the Rockiteers 🚀 on every platform.</p>
+    <div class="socials">
+      <a class="social" href="https://www.tiktok.com/@johnnyrockit2ya" target="_blank" rel="noopener">
+        <span class="plat">TikTok</span>
+        <div class="count">14.1K</div>
+        <div class="lbl">followers · 19.7K likes · 34 videos</div>
+        <span class="handle">@johnnyrockit2ya</span>
+      </a>
+      <a class="social" href="https://www.instagram.com/johnnyrockit2ya" target="_blank" rel="noopener">
+        <span class="plat">Instagram</span>
+        <div class="count">1,446</div>
+        <div class="lbl">followers · 48 posts</div>
+        <span class="handle">@johnnyrockit2ya</span>
+      </a>
+      <a class="social" href="https://www.youtube.com/@johnnyrockit2ya" target="_blank" rel="noopener">
+        <span class="plat">YouTube</span>
+        <div class="count">1.05K</div>
+        <div class="lbl">subscribers · Official Artist Channel</div>
+        <span class="handle">@JohnnyRockit2ya</span>
+      </a>
+      <a class="social" href="https://soundcloud.com/johnnyrockit2ya" target="_blank" rel="noopener">
+        <span class="plat">SoundCloud</span>
+        <div class="count">178</div>
+        <div class="lbl">followers · 111 tracks</div>
+        <span class="handle">@johnnyrockit2ya</span>
+      </a>
+      <a class="social" href="https://www.facebook.com/rockit2ya" target="_blank" rel="noopener">
+        <span class="plat">Facebook</span>
+        <div class="count">Follow</div>
+        <div class="lbl">the official page</div>
+        <span class="handle">@rockit2ya</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="sig">Johnny Rockit2ya</div>
+    <p class="signoff">Thank you Rockiteers🚀 for joining me on the mission to share the message of Love❤️, Peace✌️, and Chicken Grease🍗</p>
+    <p class="note">Rockit2ya 🚀 Feel the Vibe 🎶 ❤️✌️🍗</p>
+  </footer>
+
+</div>
+<script>
+  var frame = document.getElementById('playerframe');
+  var np = document.getElementById('nowplaying');
+  var hint = document.getElementById('playerhint');
+  function showFrame(cls){
+    frame.style.display = 'block';
+    frame.className = 'frame ' + cls;
+    hint.style.display = 'none';
+    document.getElementById('player').scrollIntoView({behavior:'smooth', block:'center'});
+  }
+  function playYT(id, title){
+    np.textContent = title;
+    showFrame('');
+    frame.innerHTML = '<iframe src="https://www.youtube.com/embed/' + id + '?autoplay=1&rel=0" title="' + title.replace(/"/g,'&quot;') + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+  }
+  function playSC(url, title){
+    np.textContent = title;
+    showFrame('sc');
+    var src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url) + '&color=%23ff2ea6&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true';
+    frame.innerHTML = '<iframe scrolling="no" frameborder="no" allow="autoplay" title="' + title.replace(/"/g,'&quot;') + '" src="' + src + '"></iframe>';
+  }
+</script>
+</body>
+</html>
