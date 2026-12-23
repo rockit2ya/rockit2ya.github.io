@@ -1612,7 +1612,7 @@
   // players take turns: starting one pauses the other.
   var spotList = QUEUE.filter(function(it){ return it.t === 'yt'; });
   var spotOrder = [], spotPos = -1, spotCurrent = -1;
-  var spotPlayer = null, spotReady = false, spotPlaying = false, spotSound = false;
+  var spotPlayer = null, spotReady = false, spotPlaying = false, spotSound = false, spotWantPlay = true;
   var spotTitleEl = document.getElementById('spottitle');
   var spotStatusEl = document.getElementById('spotstatus');
   var spotPlayBtn = document.getElementById('spotplay');
@@ -1653,6 +1653,12 @@
     spotPlayer.loadVideoById(spotList[idx].ref);
     spotPlayer.playVideo();
     spotRefreshStatus();
+    setTimeout(function(){
+      if(spotWantPlay && spotReady && spotPlayer && spotCurrent === idx){
+        var st = spotPlayer.getPlayerState();
+        if(st !== 1 && st !== 3) spotPlayer.playVideo();
+      }
+    }, 700);
   }
   function spotAdvance(){
     spotPos++;
@@ -1670,7 +1676,7 @@
     spotOrder = shuffleIdx(spotList.length);
     spotPos = 0;
     spotCurrent = spotOrder[0];
-    var pvars = {rel: 0, playsinline: 1};
+    var pvars = {rel: 0, playsinline: 1, autoplay: 1, mute: 1};
     if(window.location && /^https?:$/.test(window.location.protocol) && window.location.origin) pvars.origin = window.location.origin;
     spotPlayer = new YT.Player('spotplayer', {
       width: '100%', height: '100%',
@@ -1696,8 +1702,9 @@
   ensureSpotPlayer();
   spotPlayBtn.addEventListener('click', function(){
     if(!spotPlayer || !spotReady) return;
-    if(spotPlaying){ spotPlayer.pauseVideo(); }
+    if(spotPlaying){ spotWantPlay = false; spotPlayer.pauseVideo(); }
     else {
+      spotWantPlay = true;
       if(!spotSound){ spotSound = true; spotPlayer.unMute(); spotPlayer.setVolume(100); }
       spotPlayer.playVideo();
       spotRenderBtn();
@@ -1706,15 +1713,16 @@
   spotSoundBtn.addEventListener('click', function(){
     if(!spotPlayer || !spotReady) return;
     spotSound = !spotSound;
-    if(spotSound){ spotPlayer.unMute(); spotPlayer.setVolume(100); }
+    if(spotSound){ spotPlayer.unMute(); spotPlayer.setVolume(100); spotPlayer.playVideo(); }
     else spotPlayer.mute();
     spotRenderBtn();
   });
   document.getElementById('spotnext').addEventListener('click', function(){
-    if(spotPlayer && spotReady) spotAdvance();
+    if(spotPlayer && spotReady){ spotWantPlay = true; spotAdvance(); }
   });
   document.getElementById('spotprev').addEventListener('click', function(){
     if(!spotPlayer || !spotReady) return;
+    spotWantPlay = true;
     spotPos = (spotPos - 1 + spotOrder.length) % spotOrder.length;
     loadSpot(spotOrder[spotPos]);
   });
