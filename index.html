@@ -1339,6 +1339,9 @@
   var active = false;    // queue has been started
   var playing = false;   // best-known playback state of the visible player
   var shuffle = false;
+  var wantPlay = false;        // queue intends playback (vs. user paused)
+  var changeStamp = 0;         // when the current item was loaded
+  var scPlayedThisLoad = false; // SC PLAY event seen for the current load
 
   // ---------- status / highlight ----------
   function refreshStatus(){
@@ -1437,13 +1440,44 @@
     scWidget = SC.Widget(scIframe);
     scWidget.bind(SC.Widget.Events.READY, function(){
       scReady = true;
-      if(pendingSC !== null){ var u = pendingSC; pendingSC = null; scWidget.load(u, SCOPTS); }
+      if(pendingSC !== null){ var u = pendingSC; pendingSC = null; scLoad(u); }
     });
     scWidget.bind(SC.Widget.Events.FINISH, function(){ advance(); });
-    scWidget.bind(SC.Widget.Events.PLAY, function(){ setPlaying(true); });
-    scWidget.bind(SC.Widget.Events.PAUSE, function(){ setPlaying(false); });
+    scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; setPlaying(true); });
+    scWidget.bind(SC.Widget.Events.PAUSE, function(){
+      // A PAUSE before any PLAY for this load usually means the browser
+      // blocked autoplay; the enforce checks below retry and then set the
+      // button honestly. A PAUSE after PLAY is a real user pause.
+      if(scPlayedThisLoad){ wantPlay = false; setPlaying(false); }
+    });
   }
   bindSC();
+
+  // Load a SoundCloud track with autoplay, then actively enforce it:
+  // some browsers (notably iOS Safari) load the track but quietly refuse
+  // to start it. The checks re-issue play() while the load is fresh; if
+  // the track still has not started after a few seconds, the main button
+  // flips to Resume so one tap continues — the most the embed allows.
+  function scLoad(url){
+    scPlayedThisLoad = false;
+    var opts = {auto_play:true, hide_related:true, show_comments:false, show_user:true, show_reposts:false, show_teaser:false, visual:true, color:'ff2ea6',
+      callback:function(){ if(wantPlay) scWidget.play(); }};
+    scWidget.load(url, opts);
+    scheduleSCChecks();
+  }
+  function scheduleSCChecks(){
+    [400, 1100, 2200].forEach(function(ms){
+      setTimeout(function(){
+        if(!wantPlay || scPlayedThisLoad) return;
+        if(Date.now() - changeStamp > 5000) return;
+        scWidget.isPaused(function(p){ if(p && wantPlay && !scPlayedThisLoad) scWidget.play(); });
+      }, ms);
+    });
+    setTimeout(function(){
+      if(!wantPlay || scPlayedThisLoad) return;
+      scWidget.isPaused(function(p){ if(p) setPlaying(false); });
+    }, 3400);
+  }
 
   // ---------- queue core ----------
   function buildOrder(startQi){
@@ -1464,12 +1498,28 @@
     var item = QUEUE[qi];
     current = qi;
     active = true;
+    wantPlay = true;
+    changeStamp = Date.now();
     np.textContent = item.title;
     if(item.t === 'yt'){
       scFrame.style.display = 'none';
       ytFrame.style.display = 'block';
       if(scWidget && scReady) scWidget.pause();
-      if(ytReady && ytPlayer){ ytPlayer.loadVideoById(item.ref); ytPlayer.playVideo(); }
+      if(ytReady && ytPlayer){
+        ytPlayer.loadVideoById(item.ref); ytPlayer.playVideo();
+        // Enforce autoplay: if the video is not actually playing shortly
+        // after the load, ask once more, then show Resume honestly.
+        setTimeout(function(){
+          if(!wantPlay || current !== qi || !ytReady || !ytPlayer) return;
+          var st = ytPlayer.getPlayerState();
+          if(st !== 1 && st !== 3) ytPlayer.playVideo();
+        }, 1200);
+        setTimeout(function(){
+          if(!wantPlay || current !== qi || !ytReady || !ytPlayer) return;
+          var st = ytPlayer.getPlayerState();
+          if(st !== 1 && st !== 3) setPlaying(false);
+        }, 3000);
+      }
       else { pendingYT = item.ref; ensureYTPlayer(); armYTWatchdog(); }
     } else {
       ytFrame.style.display = 'none';
@@ -1477,7 +1527,7 @@
       pendingYT = null;
       clearYTWatchdog();
       if(ytPlayer && ytReady) ytPlayer.stopVideo();
-      if(scWidget && scReady) scWidget.load(item.ref, SCOPTS);
+      if(scWidget && scReady) scLoad(item.ref);
       else pendingSC = item.ref;
     }
     setPlaying(true); // autoplay intent; PLAYING/PLAY events confirm, PAUSE corrects
@@ -1509,10 +1559,12 @@
     }
     var item = QUEUE[current];
     if(playing){
+      wantPlay = false;
       if(item.t === 'yt'){ if(ytPlayer && ytReady) ytPlayer.pauseVideo(); }
       else if(scWidget && scReady) scWidget.pause();
       setPlaying(false);
     } else {
+      wantPlay = true;
       if(item.t === 'yt'){ if(ytPlayer && ytReady) ytPlayer.playVideo(); }
       else if(scWidget && scReady) scWidget.play();
       setPlaying(true);
