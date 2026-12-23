@@ -1359,25 +1359,76 @@
   function setPlaying(p){ playing = p; renderPlayBtn(); }
 
   // ---------- YouTube (IFrame API) ----------
+  // The player is created LAZILY, on the first video request, and only while
+  // #ytframe is visible. The old code built the player at page load, while
+  // #ytframe was display:none; a YT.Player created inside a hidden container
+  // initializes dead — a black box that never loads a video, never fires
+  // PLAYING and never fires onError.
   var ytPlayer = null, ytReady = false, pendingYT = null;
+  var ytCreating = false, ytWatchdog = null, ytPoll = null, ytPollTries = 0;
   window.onYouTubeIframeAPIReady = function(){
+    if(pendingYT !== null) ensureYTPlayer();
+  };
+  function ytApiAvailable(){
+    return (typeof YT !== 'undefined' && !!YT && typeof YT.Player === 'function');
+  }
+  function clearYTWatchdog(){
+    if(ytWatchdog !== null){ clearTimeout(ytWatchdog); ytWatchdog = null; }
+  }
+  function armYTWatchdog(){
+    clearYTWatchdog();
+    ytWatchdog = setTimeout(function(){
+      ytWatchdog = null;
+      // Still waiting on a video and the player never came alive: treat it
+      // like a load error and move on instead of sitting on a black box.
+      if(!ytReady && pendingYT !== null && current >= 0 && QUEUE[current].t === 'yt') skip();
+    }, 10000);
+  }
+  function ensureYTPlayer(){
+    if(ytPlayer || ytCreating) return;
+    if(!ytApiAvailable()){
+      // API not ready yet — onYouTubeIframeAPIReady will call back; this poll
+      // is a fallback in case that callback was somehow missed.
+      if(ytPoll === null){
+        ytPollTries = 0;
+        ytPoll = setInterval(function(){
+          ytPollTries++;
+          if(ytApiAvailable() || ytPlayer || ytPollTries > 60){
+            clearInterval(ytPoll); ytPoll = null;
+            if(pendingYT !== null) ensureYTPlayer();
+          }
+        }, 250);
+      }
+      return;
+    }
+    ytCreating = true;
+    ytFrame.style.display = 'block'; // container must be in the layout at creation time
+    var firstId = pendingYT;
+    var pvars = {rel: 0, playsinline: 1};
+    if(window.location && /^https?:$/.test(window.location.protocol) && window.location.origin) pvars.origin = window.location.origin;
     ytPlayer = new YT.Player('ytplayer', {
       width: '100%', height: '100%',
-      playerVars: {rel: 0, playsinline: 1},
+      videoId: firstId || undefined,
+      playerVars: pvars,
       events: {
         onReady: function(){
           ytReady = true;
-          if(pendingYT !== null){ var r = pendingYT; pendingYT = null; ytPlayer.loadVideoById(r); }
+          clearYTWatchdog();
+          if(pendingYT !== null){
+            var r = pendingYT; pendingYT = null;
+            if(r === firstId) ytPlayer.playVideo();
+            else { ytPlayer.loadVideoById(r); ytPlayer.playVideo(); }
+          }
         },
         onStateChange: function(e){
           if(e.data === YT.PlayerState.ENDED) advance();
-          else if(e.data === YT.PlayerState.PLAYING) setPlaying(true);
+          else if(e.data === YT.PlayerState.PLAYING){ clearYTWatchdog(); setPlaying(true); }
           else if(e.data === YT.PlayerState.PAUSED) setPlaying(false);
         },
-        onError: function(){ skip(); }
+        onError: function(){ clearYTWatchdog(); skip(); }
       }
     });
-  };
+  }
 
   // ---------- SoundCloud (Widget API) ----------
   var scWidget = null, scReady = false, pendingSC = null;
@@ -1418,11 +1469,13 @@
       scFrame.style.display = 'none';
       ytFrame.style.display = 'block';
       if(scWidget && scReady) scWidget.pause();
-      if(ytReady && ytPlayer) ytPlayer.loadVideoById(item.ref);
-      else pendingYT = item.ref;
+      if(ytReady && ytPlayer){ ytPlayer.loadVideoById(item.ref); ytPlayer.playVideo(); }
+      else { pendingYT = item.ref; ensureYTPlayer(); armYTWatchdog(); }
     } else {
       ytFrame.style.display = 'none';
       scFrame.style.display = 'block';
+      pendingYT = null;
+      clearYTWatchdog();
       if(ytPlayer && ytReady) ytPlayer.stopVideo();
       if(scWidget && scReady) scWidget.load(item.ref, SCOPTS);
       else pendingSC = item.ref;
@@ -1444,8 +1497,8 @@
     playItem(order[pos], false);
   }
   function skip(){
-    statusEl.textContent = 'That one could not play here — skipping to the next in the catalog.';
-    setTimeout(advance, 600);
+    advance();
+    statusEl.textContent = 'Skipped one that could not play here. ' + statusEl.textContent;
   }
 
   // ---------- controls ----------
