@@ -201,6 +201,17 @@
       var n = Math.min(70, Math.max(26, Math.round(W/16)));
       for (var i=0;i<n;i++){ var p = spawn({}); p.y = Math.random()*H; p.life = Math.random()*p.max; parts.push(p); }
     }
+    function start(){
+      init();
+      if ('ResizeObserver' in window){
+        var lastW = W, lastH = H;
+        new ResizeObserver(function(){
+          var r = stage.getBoundingClientRect();
+          if (Math.abs(r.width - lastW) > 2 || Math.abs(r.height - lastH) > 2){ lastW = r.width; lastH = r.height; init(); }
+        }).observe(stage);
+      }
+      requestAnimationFrame(tick);
+    }
     function tick(){
       if (running && visible){
         ctx.clearRect(0,0,W,H);
@@ -227,8 +238,15 @@
     if ('IntersectionObserver' in window){
       new IntersectionObserver(function(e){ visible = e[0].isIntersecting; }, {threshold: .02}).observe(stage);
     }
-    init();
-    requestAnimationFrame(tick);
+    var started = false;
+    function startOnce(){ if (!started){ started = true; start(); } }
+    var bannerImg = stage.querySelector('.hero-banner');
+    if (bannerImg && !bannerImg.complete){
+      bannerImg.addEventListener('load', startOnce);
+      setTimeout(startOnce, 2500);
+    } else {
+      startOnce();
+    }
   })();
   </script>
 
