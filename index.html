@@ -50,6 +50,10 @@
   .playerbox h3 span{color:var(--pink);}
   .frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:#000;}
   .frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .frameshield{display:none;}
+  @media (pointer:coarse){
+    .frameshield{display:block; position:absolute; inset:0; z-index:2; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  }
   .frame.sc{aspect-ratio:auto; height:166px;}
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:18px;}
   .grid.widegrid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));}
@@ -183,8 +187,8 @@
         </div>
       </div>
       <p class="meta" id="qstatus">135 songs, mixes and videos — one press and it all plays right here, no clicking away.</p>
-      <div class="frame" id="ytframe" style="display:none"><div id="ytplayer"></div></div>
-      <div class="frame sc" id="scframe" style="display:none"><iframe id="scplayer" scrolling="no" frameborder="no" allow="autoplay" title="SoundCloud player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fjohnnyrockit2ya%2Fwake-up-rockit2ya-mix&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe></div>
+      <div class="frame" id="ytframe" style="display:none"><div id="ytplayer"></div><button type="button" class="frameshield" id="ytshield" aria-label="Play or pause the current track"></button></div>
+      <div class="frame sc" id="scframe" style="display:none"><iframe id="scplayer" scrolling="no" frameborder="no" allow="autoplay" title="SoundCloud player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fjohnnyrockit2ya%2Fwake-up-rockit2ya-mix&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe><button type="button" class="frameshield" id="scshield" aria-label="Play or pause the current track"></button></div>
     </div>
   </section>
 
@@ -1562,8 +1566,13 @@
   // ---------- catalog pick: float the player into view ----------
   // Called only from playItem when a fresh pick comes from the catalog
   // listing (playSC/playYT pass scroll=true). Auto-advance, Prev/Next and
-  // Resume pass false and never land here. Reduced-motion visitors get an
-  // instant jump and a steady glow instead of the smooth scroll + pulse.
+  // Resume pass false and never land here. The scroll is animated manually
+  // with requestAnimationFrame: iOS Safari silently ignores
+  // scrollIntoView({behavior:'smooth'}) (Johnny's iPhone: no scroll at
+  // all), but no browser ignores window.scrollTo. The qflash glow fires
+  // when the scroll LANDS, not when it starts, so the 1.6s pulse never
+  // burns during a long scroll. Reduced-motion visitors get an instant
+  // jump and a steady glow instead of the animation + pulse.
   var qFlashTimer = null;
   var qFlashCancel = null;
   function floatPlayerIntoView(){
@@ -1571,18 +1580,39 @@
     if(!sec) return;
     var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var box = sec.querySelector('.playerbox');
-    // A new pick supersedes a flash still waiting on an earlier scroll.
+    // A new pick supersedes a scroll/flash still pending from an earlier pick.
     if(qFlashCancel){ qFlashCancel(); qFlashCancel = null; }
-    sec.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
-    if(!box) return;
+
+    // Target: the player's top lands 64px below the viewport top, clearing
+    // the sticky top follow bar (matches #player's scroll-margin-top).
+    // Top alignment at every width: on mobile the follow bar is fixed at
+    // the bottom and the panel is taller than the space above it anyway,
+    // so top alignment is the predictable choice there too.
+    var TOP_OFF = 64;
+    var rect = sec.getBoundingClientRect();
+    var startY = window.scrollY || window.pageYOffset || 0;
+    var targetY = Math.max(0, Math.round(rect.top + startY - TOP_OFF));
+    var dist = targetY - startY;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var inView = (rect.top >= 0 && rect.bottom <= vh) || Math.abs(dist) < 2;
+
     var landed = false;
-    var fallback = null;
+    var rafId = null;
+    var onInterrupt = null;
+    function cleanup(){
+      if(rafId !== null){ cancelAnimationFrame(rafId); rafId = null; }
+      if(onInterrupt){
+        window.removeEventListener('touchstart', onInterrupt);
+        window.removeEventListener('wheel', onInterrupt);
+        onInterrupt = null;
+      }
+    }
     function land(){
       if(landed) return;
       landed = true;
-      window.removeEventListener('scrollend', land);
-      if(fallback !== null){ clearTimeout(fallback); fallback = null; }
+      cleanup();
       qFlashCancel = null;
+      if(!box) return;
       box.classList.remove('qflash');
       void box.offsetWidth; // restart the pulse if a second pick lands mid-flash
       box.classList.add('qflash');
@@ -1592,17 +1622,30 @@
     qFlashCancel = function(){
       if(landed) return;
       landed = true;
-      window.removeEventListener('scrollend', land);
-      if(fallback !== null){ clearTimeout(fallback); fallback = null; }
+      cleanup();
     };
-    // The glow fires when the scroll LANDS, not when it starts: on a deep
-    // catalog pick the 1.6s pulse would otherwise burn during the scroll.
-    if(reduce){ land(); return; } // instant jump: the scroll has already landed
-    var r = sec.getBoundingClientRect();
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    if(r.top >= 0 && r.bottom <= vh){ land(); return; } // already in view: no scroll, no scrollend coming
-    window.addEventListener('scrollend', land);
-    fallback = setTimeout(land, 1200); // older browsers never fire scrollend
+
+    if(reduce){ window.scrollTo(0, targetY); land(); return; } // instant jump: already landed
+    if(inView){ land(); return; } // no scroll needed: flash right away
+
+    // If the visitor grabs the page mid-flight, stop animating right where
+    // they are — but still fire the glow so the pick gives its feedback.
+    onInterrupt = function(){ land(); };
+    window.addEventListener('touchstart', onInterrupt, {passive: true});
+    window.addEventListener('wheel', onInterrupt, {passive: true});
+
+    var DURATION = 600;
+    var startT = null;
+    function easeInOut(t){ return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function step(ts){
+      if(landed) return;
+      if(startT === null) startT = ts;
+      var p = Math.min(1, (ts - startT) / DURATION);
+      window.scrollTo(0, Math.round(startY + dist * easeInOut(p)));
+      if(p < 1) rafId = requestAnimationFrame(step);
+      else { rafId = null; land(); }
+    }
+    rafId = requestAnimationFrame(step);
   }
 
   function playItem(qi, scroll){
@@ -1664,7 +1707,11 @@
   }
 
   // ---------- controls ----------
-  playBtn.addEventListener('click', function(){
+  // The play/pause toggle lives in ONE place and is called synchronously
+  // from real tap/click handlers: iOS Safari only honors a widget play()
+  // issued inside the user-gesture call stack, never from a timer or a
+  // load callback. The embed shields below call this exact same function.
+  function toggleQueuePlay(){
     if(!active){
       startAt(shuffle ? Math.floor(Math.random() * TOTAL) : 0, false);
       return;
@@ -1681,7 +1728,19 @@
       else if(scWidget && scReady) scWidget.play();
       setPlaying(true);
     }
-  });
+  }
+  playBtn.addEventListener('click', toggleQueuePlay);
+  // Embed shields (touch devices only, see the .frameshield CSS): the
+  // SoundCloud/YouTube iframes carry their OWN outbound links on the track
+  // artwork/title — on a phone, a tap on the visible "player" that lands
+  // there leaves the site for soundcloud.com/youtube.com instead of
+  // playing. The shield sits above the iframe, so a tap on the player
+  // surface becomes this page's own gesture-synchronous toggle and can
+  // never reach the embed's links. Desktop (fine pointer) never shows it.
+  var ytShield = document.getElementById('ytshield');
+  if(ytShield) ytShield.addEventListener('click', toggleQueuePlay);
+  var scShield = document.getElementById('scshield');
+  if(scShield) scShield.addEventListener('click', toggleQueuePlay);
   document.getElementById('qnext').addEventListener('click', function(){
     if(!active){ startAt(0, false); return; }
     pos = (pos + 1) % order.length;
