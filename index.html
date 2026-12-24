@@ -278,6 +278,7 @@
         <button type="button" class="qbtn" id="spotprev">⏮ Prev</button>
         <button type="button" class="qbtn" id="spotnext">Next ⏭</button>
         <button type="button" class="qbtn" id="spotsound">🔇 Sound: Off</button>
+        <button type="button" class="qbtn" id="spotshare">↗ Share</button>
       </div>
       <p class="meta" id="spotstatus">Shuffling all 24 videos…</p>
       <div class="frame" id="spotframe"><div id="spotplayer"></div></div>
@@ -293,6 +294,7 @@
         <button type="button" class="qbtn main" id="qplay">▶ Play the Full Catalog</button>
         <button type="button" class="qbtn" id="qprev">⏮ Prev</button>
         <button type="button" class="qbtn" id="qnext">Next ⏭</button>
+        <button type="button" class="qbtn" id="qshare">↗ Share</button>
         <div class="qmode">
           <span class="qmodelabel">Play order:</span>
           <div class="qmodeseg" role="radiogroup" aria-label="Play order">
@@ -1503,6 +1505,8 @@
   #qstatus{margin:0 2px 10px;}
   #catalog .card.playing{border-color:var(--pink); box-shadow:0 0 0 2px var(--pink), 0 0 26px rgba(255,46,166,.35);}
   #catalog .card.playing h3 a{color:var(--pink);}
+  #sharetoast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:linear-gradient(90deg,var(--pink),var(--magenta)); color:#fff; font-family:'Inter',system-ui,sans-serif; font-weight:800; font-size:.9rem; letter-spacing:.02em; padding:12px 22px; border-radius:999px; box-shadow:0 8px 30px rgba(255,46,166,.45); opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease; z-index:9999; max-width:88vw; text-align:center;}
+  #sharetoast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 </style>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="https://w.soundcloud.com/player/api.js"></script>
@@ -1523,6 +1527,79 @@
 
   var byKey = {};
   QUEUE.forEach(function(item, i){ byKey[item.t + '|' + item.ref] = i; });
+
+  // ---------- sharing ----------
+  // A share link points at the site with ?play=<key>: yt-<video id> for a
+  // video, sc-<slug> for a SoundCloud track. Whoever opens it lands on the
+  // player with that song loaded from the beginning. As songs change, the
+  // address bar quietly follows (replaceState), so even the browser's own
+  // share button sends the current song.
+  function shareKey(item){
+    if(item.t === 'yt') return 'yt-' + item.ref;
+    var parts = item.ref.split('/');
+    return 'sc-' + parts[parts.length - 1];
+  }
+  function findShareKey(key){
+    var m = /^(yt|sc)-(.+)$/.exec(key || '');
+    if(!m) return -1;
+    if(m[1] === 'yt'){
+      var qi = byKey['yt|' + m[2]];
+      return (typeof qi === 'number') ? qi : -1;
+    }
+    for(var i = 0; i < QUEUE.length; i++){
+      if(QUEUE[i].t === 'sc'){
+        var p = QUEUE[i].ref.split('/');
+        if(p[p.length - 1] === m[2]) return i;
+      }
+    }
+    return -1;
+  }
+  function shareUrlFor(item){
+    return window.location.origin + window.location.pathname + '?play=' + shareKey(item);
+  }
+  function syncUrl(item){
+    try { window.history.replaceState(null, '', window.location.pathname + '?play=' + shareKey(item)); } catch(e){}
+  }
+  var toastEl = null, toastTimer = null;
+  function showToast(msg){
+    if(!toastEl){
+      toastEl = document.createElement('div');
+      toastEl.id = 'sharetoast';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if(toastTimer !== null) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); toastTimer = null; }, 2400);
+  }
+  function copyLink(url){
+    function done(){ showToast('🔗 Link copied — paste it anywhere to share'); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done, function(){ showToast(url); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch(e){ showToast(url); }
+      document.body.removeChild(ta);
+    }
+  }
+  function doShare(item){
+    if(!item){ showToast('▶ Press play first — then share the song you love'); return; }
+    var url = shareUrlFor(item);
+    if(navigator.share){
+      navigator.share({
+        title: 'Johnny Rockit2ya🚀 — Rockit2ya Vibe Central',
+        text: '🎧 ' + item.title + ' — Johnny Rockit2ya🚀',
+        url: url
+      }).catch(function(){ /* visitor closed the share sheet — nothing to do */ });
+    } else {
+      copyLink(url);
+    }
+  }
 
   var order = QUEUE.map(function(_, i){ return i; });
   var pos = -1;          // position within order
@@ -1810,6 +1887,7 @@
     setPlaying(true); // autoplay intent; PLAYING/PLAY events confirm, PAUSE corrects
     refreshStatus();
     highlight();
+    syncUrl(item);
     if(scroll) floatPlayerIntoView();
   }
 
@@ -1872,6 +1950,12 @@
     if(!active){ startAt(0, false); return; }
     pos = (pos - 1 + order.length) % order.length;
     playItem(order[pos], false);
+  });
+  document.getElementById('qshare').addEventListener('click', function(){
+    doShare(current >= 0 ? QUEUE[current] : null);
+  });
+  document.getElementById('spotshare').addEventListener('click', function(){
+    doShare(spotCurrent >= 0 ? spotList[spotCurrent] : null);
   });
   var modeRadios = document.querySelectorAll('input[name="qmode"]');
   for(var mi = 0; mi < modeRadios.length; mi++){
@@ -1940,6 +2024,7 @@
     spotPlayer.loadVideoById(spotList[idx].ref);
     spotPlayer.playVideo();
     spotRefreshStatus();
+    syncUrl(spotList[idx]);
     setTimeout(function(){
       if(spotWantPlay && spotReady && spotPlayer && spotCurrent === idx){
         var st = spotPlayer.getPlayerState();
@@ -2013,6 +2098,19 @@
     spotPos = (spotPos - 1 + spotOrder.length) % spotOrder.length;
     loadSpot(spotOrder[spotPos]);
   });
+
+  // ---------- shared-link landing ----------
+  // ?play=<key> in the address: load that song from the beginning and
+  // float the player into view with its glow, so a shared link drops the
+  // visitor right on the song. Browsers may hold the actual sound until
+  // the visitor taps play — the song waits, cued at 0:00.
+  (function(){
+    var m = /[?&]play=([^&#]+)/.exec(window.location.search || '');
+    if(!m) return;
+    var qi = findShareKey(decodeURIComponent(m[1]));
+    if(qi < 0) return;
+    setTimeout(function(){ startAt(qi, true); }, 400);
+  })();
 })();
 </script>
 </body>
