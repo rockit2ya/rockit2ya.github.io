@@ -40,7 +40,8 @@
     transform:translateX(-130%); animation:shineSweep 7.5s ease-in-out infinite;}
   @keyframes shineSweep{0%{transform:translateX(-130%);} 22%{transform:translateX(130%);} 100%{transform:translateX(130%);}}
   #heroEmbers{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2;}
-  @media (prefers-reduced-motion: reduce){ .hero-banner,.hero-stage,.hero-shine{animation:none;} }
+  .hero-video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 12%; z-index:1;}
+  @media (prefers-reduced-motion: reduce){ .hero-banner,.hero-stage,.hero-shine{animation:none;} .hero-video{display:none;} }
   .chrome{font-family:'Archivo Black',sans-serif; text-transform:uppercase; line-height:.95; letter-spacing:.01em;
     font-size:clamp(2.6rem, 10vw, 6.2rem);
     background:linear-gradient(180deg,#fdfdff 0%, #c9d4ff 22%, #5f6f9e 40%, #eef3ff 52%, #8fa3d9 63%, #f8fbff 78%, #6d7ea8 100%);
@@ -159,6 +160,7 @@
   <header class="hero">
     <div class="hero-stage" id="heroStage">
       <img class="hero-banner" src="hero-banner.jpg" alt="Johnny Rockit2ya rocketing over the city — Rockit2ya, Feel the Vibe" fetchpriority="high">
+      <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="hero-banner.jpg" src="hero-banner.mp4" aria-hidden="true"></video>
       <canvas id="heroEmbers" aria-hidden="true"></canvas>
       <div class="hero-shine" aria-hidden="true"></div>
     </div>
