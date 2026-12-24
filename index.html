@@ -1565,19 +1565,44 @@
   // Resume pass false and never land here. Reduced-motion visitors get an
   // instant jump and a steady glow instead of the smooth scroll + pulse.
   var qFlashTimer = null;
+  var qFlashCancel = null;
   function floatPlayerIntoView(){
     var sec = document.getElementById('player');
     if(!sec) return;
     var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    sec.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
     var box = sec.querySelector('.playerbox');
-    if(box){
+    // A new pick supersedes a flash still waiting on an earlier scroll.
+    if(qFlashCancel){ qFlashCancel(); qFlashCancel = null; }
+    sec.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
+    if(!box) return;
+    var landed = false;
+    var fallback = null;
+    function land(){
+      if(landed) return;
+      landed = true;
+      window.removeEventListener('scrollend', land);
+      if(fallback !== null){ clearTimeout(fallback); fallback = null; }
+      qFlashCancel = null;
       box.classList.remove('qflash');
       void box.offsetWidth; // restart the pulse if a second pick lands mid-flash
       box.classList.add('qflash');
       if(qFlashTimer !== null) clearTimeout(qFlashTimer);
       qFlashTimer = setTimeout(function(){ box.classList.remove('qflash'); qFlashTimer = null; }, 1700);
     }
+    qFlashCancel = function(){
+      if(landed) return;
+      landed = true;
+      window.removeEventListener('scrollend', land);
+      if(fallback !== null){ clearTimeout(fallback); fallback = null; }
+    };
+    // The glow fires when the scroll LANDS, not when it starts: on a deep
+    // catalog pick the 1.6s pulse would otherwise burn during the scroll.
+    if(reduce){ land(); return; } // instant jump: the scroll has already landed
+    var r = sec.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    if(r.top >= 0 && r.bottom <= vh){ land(); return; } // already in view: no scroll, no scrollend coming
+    window.addEventListener('scrollend', land);
+    fallback = setTimeout(land, 1200); // older browsers never fire scrollend
   }
 
   function playItem(qi, scroll){
