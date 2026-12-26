@@ -54,7 +54,14 @@
     font-family:'Inter',system-ui,sans-serif; font-size:.95rem; font-weight:600; cursor:pointer; min-height:52px;}
   .song:hover{border-color:rgba(0,229,255,.55);}
   .song.sel{border-color:var(--pink); box-shadow:0 0 14px rgba(255,46,166,.4);}
+  .song .ttl{flex:1;}
   .song .dur{color:var(--cyan); font-weight:800; font-size:.85rem; white-space:nowrap;}
+  .song .pbtn{flex:0 0 auto; width:34px; height:34px; border-radius:50%; border:1px solid rgba(0,229,255,.55);
+    display:flex; align-items:center; justify-content:center; font-size:.78rem; color:var(--cyan);
+    background:rgba(0,229,255,.08); cursor:pointer; user-select:none; -webkit-user-select:none;}
+  .song .pbtn.playing{border-color:var(--pink); color:#fff; background:rgba(255,46,166,.25); box-shadow:0 0 10px rgba(255,46,166,.45);}
+  .previewnote{display:none; margin-top:10px; color:var(--pink); font-size:.88rem; font-weight:600; line-height:1.5;}
+  .previewnote.on{display:block;}
   .audionote{margin-top:14px; border:1px dashed rgba(0,229,255,.5); border-radius:10px; padding:12px 14px; color:var(--muted); font-size:.9rem; line-height:1.55;}
   .audionote b{color:var(--text);}
   .filebtn{display:inline-block; margin-top:10px; font-weight:800; font-size:.85rem; letter-spacing:.05em; text-transform:uppercase; color:#fff;
@@ -114,8 +121,9 @@
 
   <section class="step" id="step2">
     <h2 class="sec"><span class="stepnum">2</span>Pick your song</h2>
-    <p class="secsub">Every song here is under 6 minutes — tap one to make it the soundtrack of your video.</p>
+    <p class="secsub">Every song here is under 6 minutes — tap ▶ to hear a song first, then tap one to make it the soundtrack of your video.</p>
     <div class="songlist" id="songlist" aria-label="Song list"></div>
+    <p class="previewnote" id="previewnote" role="status"></p>
     </div>
   </section>
 
@@ -198,9 +206,13 @@ var songlist = $('songlist');
 SONGS.forEach(function(song){
   var b = document.createElement('button');
   b.type = 'button'; b.className = 'song';
-  b.innerHTML = '<span></span><span class="dur"></span>';
+  b.innerHTML = '<span class="ttl"></span><span class="pbtn" role="button" aria-label="Preview this song">▶</span><span class="dur"></span>';
   b.children[0].textContent = song.t;
-  b.children[1].textContent = fmtDur(song.d);
+  b.children[2].textContent = fmtDur(song.d);
+  b.children[1].addEventListener('click', function(ev){
+    ev.stopPropagation(); // previewing never selects the song
+    togglePreview(song, b.children[1]);
+  });
   b.addEventListener('click', function(){
     document.querySelectorAll('.song.sel').forEach(function(x){ x.classList.remove('sel'); });
     b.classList.add('sel');
@@ -208,6 +220,57 @@ SONGS.forEach(function(song){
     refreshBuildReady();
   });
   songlist.appendChild(b);
+});
+
+/* ---------- Song previews (served by the studio computer) ----------
+   One shared Audio element for every row's ▶ button. The studio
+   serves a ~30s clip of each song's best stretch at
+   /api/preview/<songId> (the same id the build submits). Selecting a
+   song does NOT stop a preview; starting a build does. */
+var previewAudio = new Audio();
+previewAudio.preload = 'none';
+var previewSongId = null;
+var previewBtnEl = null;
+var previewNoteTimer = null;
+function showPreviewNote(msg){
+  var n = $('previewnote');
+  n.textContent = msg;
+  n.classList.add('on');
+  if(previewNoteTimer) clearTimeout(previewNoteTimer);
+  previewNoteTimer = setTimeout(function(){ n.classList.remove('on'); }, 4000);
+}
+function previewUnavailable(){
+  showPreviewNote('Preview unavailable right now — the studio computer may be waking up. You can still pick the song.');
+  resetPreviewBtn();
+}
+function resetPreviewBtn(){
+  if(previewBtnEl){ previewBtnEl.textContent = '▶'; previewBtnEl.classList.remove('playing'); }
+  previewBtnEl = null; previewSongId = null;
+}
+function stopPreview(){
+  try { previewAudio.pause(); } catch(e){ /* nothing playing */ }
+  resetPreviewBtn();
+}
+function togglePreview(song, btn){
+  if(previewSongId === song.id && !previewAudio.paused){
+    previewAudio.pause();
+    btn.textContent = '▶'; btn.classList.remove('playing');
+    return;
+  }
+  if(previewSongId !== song.id){
+    resetPreviewBtn();
+    previewSongId = song.id;
+    previewAudio.src = API_BASE + '/api/preview/' + song.id;
+  }
+  previewBtnEl = btn;
+  btn.textContent = '⏸'; btn.classList.add('playing');
+  var p = previewAudio.play();
+  if(p && p.catch){ p.catch(function(){ if(previewSongId === song.id) previewUnavailable(); }); }
+}
+previewAudio.addEventListener('ended', resetPreviewBtn);
+previewAudio.addEventListener('error', function(){
+  // Ignore stale errors from a song the listener has already moved on from.
+  if(previewSongId && previewAudio.src === API_BASE + '/api/preview/' + previewSongId) previewUnavailable();
 });
 
 /* ---------- Step 3: media uploads ---------- */
@@ -464,6 +527,7 @@ function buildVideo(){
     setStatus('<b>That file is too big</b> — "' + esc(big.name) + '" is ' + Math.round(big.file.size / 1048576) + ' MB, over the ' + MAX_FILE_MB + ' MB per-file limit. Remove it or pick a smaller one.', 0);
     return;
   }
+  stopPreview(); // a build starting always silences the picker preview
   state.building = true; refreshBuildReady();
   $('progresswrap').classList.add('on');
   $('result').classList.remove('on');
