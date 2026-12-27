@@ -295,6 +295,7 @@
         <button type="button" class="qbtn" id="qprev">⏮ Prev</button>
         <button type="button" class="qbtn" id="qnext">Next ⏭</button>
         <button type="button" class="qbtn" id="qshare">↗ Share</button>
+        <button type="button" class="qbtn drive" id="qdrive">🚗 Car / Gym Mode 🏋️</button>
         <div class="qmode">
           <span class="qmodelabel">Play order:</span>
           <div class="qmodeseg" role="radiogroup" aria-label="Play order">
@@ -308,6 +309,19 @@
       <div class="frame sc" id="scframe" style="display:none"><iframe id="scplayer" scrolling="no" frameborder="no" allow="autoplay" title="SoundCloud player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fjohnnyrockit2ya%2Fwake-up-rockit2ya-mix&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe><button type="button" class="frameshield" id="scshield" aria-label="Play or pause the current track"></button></div>
     </div>
   </section>
+
+  <div id="drivemode" role="dialog" aria-label="Car and Gym Mode">
+    <div class="dlabel">🚗 Car / Gym Mode 🏋️</div>
+    <div class="dtitle" id="dtitle">Pick a track or video</div>
+    <div class="dstatus" id="dstatus">Press play and the hits roll non-stop.</div>
+    <div class="dcontrols">
+      <button type="button" class="dbtn side" id="dprev" aria-label="Previous track">⏮</button>
+      <button type="button" class="dbtn main" id="dplay" aria-label="Play or pause">▶</button>
+      <button type="button" class="dbtn side" id="dnext" aria-label="Next track">⏭</button>
+    </div>
+    <button type="button" class="dexit" id="dexit">✕ Exit Car / Gym Mode</button>
+    <p class="dnote">The music keeps playing when you exit — Pause is your stop. Lock-screen, steering-wheel and headphone controls work too: skip forward anytime, back up if you skipped by accident.</p>
+  </div>
 
   <section id="rockiteers">
     <h2 class="sec">Join the Rockiteers🚀</h2>
@@ -1502,6 +1516,20 @@
   .qmodebtn span{display:inline-block; padding:8px 14px; font-family:'Inter',system-ui,sans-serif; font-weight:800; font-size:.82rem; letter-spacing:.04em; color:var(--muted); transition:background .12s ease, color .12s ease;}
   .qmodebtn input:checked + span{background:linear-gradient(90deg,var(--pink),var(--magenta)); color:#fff;}
   .qmodebtn input:focus-visible + span{outline:2px solid var(--cyan); outline-offset:-2px;}
+  .qbtn.drive{background:linear-gradient(90deg,var(--cyan),var(--pink)); color:#fff; border:none;}
+  #drivemode{position:fixed; inset:0; z-index:9999; display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:24px; text-align:center; background:radial-gradient(120% 120% at 50% 0%,#1b1035 0%,#0a0618 60%,#05030d 100%); color:var(--text);}
+  #drivemode.open{display:flex;}
+  body.drive-open{overflow:hidden;}
+  #drivemode .dlabel{font-size:.85rem; font-weight:800; letter-spacing:.22em; color:var(--cyan); text-transform:uppercase;}
+  #drivemode .dtitle{font-size:clamp(1.7rem,6.5vw,2.8rem); font-weight:900; line-height:1.15; max-width:900px;}
+  #drivemode .dstatus{color:var(--muted); font-size:clamp(.95rem,3.4vw,1.15rem); max-width:760px;}
+  #drivemode .dcontrols{display:flex; align-items:center; justify-content:center; gap:clamp(14px,5vw,34px); margin-top:6px;}
+  #drivemode .dbtn{border-radius:50%; border:1px solid rgba(0,229,255,.45); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; -webkit-tap-highlight-color:transparent;}
+  #drivemode .dbtn:active{transform:scale(.96);}
+  #drivemode .dbtn.side{width:clamp(84px,22vw,110px); height:clamp(84px,22vw,110px); font-size:clamp(1.9rem,7vw,2.6rem);}
+  #drivemode .dbtn.main{width:clamp(124px,34vw,164px); height:clamp(124px,34vw,164px); font-size:clamp(2.8rem,10vw,4rem); background:linear-gradient(135deg,var(--pink),var(--magenta)); border:none; box-shadow:0 14px 44px rgba(255,46,166,.45);}
+  #drivemode .dexit{margin-top:10px; padding:14px 26px; border-radius:999px; border:1px solid rgba(185,174,222,.4); background:transparent; color:var(--text); font-weight:800; font-size:1rem; cursor:pointer;}
+  #drivemode .dnote{color:var(--muted); font-size:.85rem; max-width:560px;}
   #qstatus{margin:0 2px 10px;}
   #catalog .card.playing{border-color:var(--pink); box-shadow:0 0 0 2px var(--pink), 0 0 26px rgba(255,46,166,.35);}
   #catalog .card.playing h3 a{color:var(--pink);}
@@ -2097,6 +2125,104 @@
     spotWantPlay = true;
     spotPos = (spotPos - 1 + spotOrder.length) % spotOrder.length;
     loadSpot(spotOrder[spotPos]);
+  });
+
+  // ---------- Car / Gym Mode + Media Session ----------
+  // One press starts the full-catalog roll (the queue already advances on
+  // its own and loops at the end); the overlay gives drivers and gym-goers
+  // glove-sized controls, and the Media Session wiring hands play / pause /
+  // next / previous to the lock screen, car head unit, steering wheel and
+  // headphone buttons. Overlay buttons dispatch to the SAME handlers as
+  // the on-page controls, so there is exactly one playback brain.
+  function msIsSpot(){ return !active && spotPlayer && spotReady; }
+  function msToggle(){
+    if(active) toggleQueuePlay();
+    else if(msIsSpot()) spotPlayBtn.click();
+    else startAt(shuffle ? Math.floor(Math.random() * TOTAL) : 0, false);
+  }
+  function msNext(){
+    if(active) document.getElementById('qnext').click();
+    else if(msIsSpot()) document.getElementById('spotnext').click();
+  }
+  function msPrev(){
+    if(active) document.getElementById('qprev').click();
+    else if(msIsSpot()) document.getElementById('spotprev').click();
+  }
+  if('mediaSession' in navigator){
+    try{
+      navigator.mediaSession.setActionHandler('play', function(){
+        if(active && !playing) toggleQueuePlay();
+        else if(msIsSpot() && !spotPlaying) spotPlayBtn.click();
+        else if(!active && !msIsSpot()) startAt(shuffle ? Math.floor(Math.random() * TOTAL) : 0, false);
+      });
+      navigator.mediaSession.setActionHandler('pause', function(){
+        if(active && playing) toggleQueuePlay();
+        else if(msIsSpot() && spotPlaying) spotPlayBtn.click();
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', msNext);
+      navigator.mediaSession.setActionHandler('previoustrack', msPrev);
+    }catch(e){ /* older browser — on-page controls still work */ }
+    var msSetTitle = function(t){
+      if(!t || t === 'Pick a track or video') return;
+      try{
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: t,
+          artist: 'Johnny Rockit2ya🚀',
+          album: 'Rockit2ya — Vibe Central',
+          artwork: [{src: 'hero-banner.jpg', sizes: '1200x630', type: 'image/jpeg'}]
+        });
+      }catch(e){ /* metadata is a bonus, never a blocker */ }
+    };
+    if(window.MutationObserver){
+      new MutationObserver(function(){ msSetTitle(np.textContent); }).observe(np, {childList: true, characterData: true, subtree: true});
+      new MutationObserver(function(){ msSetTitle(spotTitleEl.textContent); }).observe(spotTitleEl, {childList: true, characterData: true, subtree: true});
+    }
+  }
+
+  var driveEl = document.getElementById('drivemode');
+  var dTitle = document.getElementById('dtitle');
+  var dStatus = document.getElementById('dstatus');
+  var dPlay = document.getElementById('dplay');
+  var driveTimer = null, wakeLock = null;
+  function driveSync(){
+    if(active && current >= 0){ dTitle.textContent = QUEUE[current].title; dStatus.textContent = statusEl.textContent; }
+    else if(spotCurrent >= 0){ dTitle.textContent = spotList[spotCurrent].title; dStatus.textContent = spotStatusEl.textContent; }
+    dPlay.textContent = (playing || spotPlaying) ? '⏸' : '▶';
+    if('mediaSession' in navigator){
+      try{ navigator.mediaSession.playbackState = (playing || spotPlaying) ? 'playing' : (active || spotCurrent >= 0 ? 'paused' : 'none'); }catch(e){}
+    }
+  }
+  function requestWake(){
+    if(!('wakeLock' in navigator)) return;
+    try{
+      navigator.wakeLock.request('screen').then(function(w){ wakeLock = w; }).catch(function(){});
+    }catch(e){ /* screen may still sleep — playback continues regardless */ }
+  }
+  function releaseWake(){
+    if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
+  }
+  function openDrive(){
+    driveEl.classList.add('open');
+    document.body.classList.add('drive-open');
+    if(!active && !spotPlaying) msToggle(); // the one press that starts the roll
+    driveSync();
+    requestWake();
+    if(driveTimer === null) driveTimer = setInterval(driveSync, 500);
+  }
+  function closeDrive(){
+    driveEl.classList.remove('open');
+    document.body.classList.remove('drive-open');
+    releaseWake();
+    if(driveTimer !== null){ clearInterval(driveTimer); driveTimer = null; }
+  }
+  document.getElementById('qdrive').addEventListener('click', openDrive);
+  document.getElementById('dexit').addEventListener('click', closeDrive);
+  document.getElementById('dplay').addEventListener('click', function(){ msToggle(); driveSync(); });
+  document.getElementById('dnext').addEventListener('click', function(){ msNext(); driveSync(); });
+  document.getElementById('dprev').addEventListener('click', function(){ msPrev(); driveSync(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && driveEl.classList.contains('open')) closeDrive(); });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && driveEl.classList.contains('open')) requestWake();
   });
 
   // ---------- shared-link landing ----------
