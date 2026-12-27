@@ -324,6 +324,7 @@
       <button type="button" class="dtog on" id="dtog-tracks">🎵 Tracks</button>
       <button type="button" class="dtog" id="dtog-videos">🎬 Videos</button>
     </div>
+    <div id="dstage-slot"></div>
     <div class="dcontrols">
       <button type="button" class="dbtn side" id="dprev" aria-label="Previous track">⏮</button>
       <button type="button" class="dbtn main" id="dplay" aria-label="Play or pause">▶</button>
@@ -1543,6 +1544,14 @@
   #rollstage{position:fixed; left:-10000px; top:0; width:340px; height:200px; overflow:hidden;}
   #rollstage #rollsc{width:340px; height:166px; border:0; display:block;}
   #rollstage #rollyt{width:340px; height:191px;}
+  #drivemode{overflow-y:auto;}
+  #drivemode .dlabel{margin-top:auto;}
+  #drivemode .dnote{margin-bottom:auto;}
+  #dstage-slot{display:none; width:min(92vw,640px); aspect-ratio:16/9; border-radius:14px;}
+  #dstage-slot.on{display:block;}
+  #rollstage.onstage{z-index:10001;}
+  #rollstage.onstage #rollsc{display:none;}
+  #rollstage.onstage #rollyt{width:100%; height:100%;}
   #drivemode .dtogs{display:flex; gap:10px; justify-content:center;}
   #drivemode .dtog{padding:12px 22px; border-radius:999px; border:1px solid rgba(0,229,255,.45); background:rgba(255,255,255,.05); color:var(--text); font-weight:800; font-size:1rem; cursor:pointer; -webkit-tap-highlight-color:transparent;}
   #drivemode .dtog.on{background:linear-gradient(135deg,var(--pink),var(--magenta)); border:none; color:#fff; box-shadow:0 8px 26px rgba(255,46,166,.4);}
@@ -2358,7 +2367,31 @@
   var dStatus = document.getElementById('dstatus');
   var dPlay = document.getElementById('dplay');
   var driveTimer = null, wakeLock = null;
+  var stageEl = document.getElementById('rollstage');
+  var slotEl = document.getElementById('dstage-slot');
+  // In Videos mode the roll stage moves on-screen, exactly over the
+  // overlay's slot, so the video is big and visible; otherwise it
+  // parks off-screen (laid out, never display:none — a YouTube player
+  // created or kept in a display:none box dies). The iframe itself is
+  // never reparented: moving an iframe reloads it and loses the roll.
+  function placeStage(){
+    var show = driveEl.classList.contains('open') && rollMode === 'videos';
+    slotEl.classList.toggle('on', show);
+    if(!show){
+      stageEl.classList.remove('onstage');
+      stageEl.style.left = ''; stageEl.style.top = '';
+      stageEl.style.width = ''; stageEl.style.height = '';
+      return;
+    }
+    var r = slotEl.getBoundingClientRect();
+    stageEl.classList.add('onstage');
+    stageEl.style.left = r.left + 'px';
+    stageEl.style.top = r.top + 'px';
+    stageEl.style.width = r.width + 'px';
+    stageEl.style.height = r.height + 'px';
+  }
   function driveSync(){
+    placeStage();
     if(rollMode === 'tracks'){
       if(rollSCTitle) dTitle.textContent = rollSCTitle;
       dStatus.textContent = rollSCReady
@@ -2401,6 +2434,7 @@
   function closeDrive(){
     driveEl.classList.remove('open');
     document.body.classList.remove('drive-open');
+    placeStage();
     releaseWake();
     if(driveTimer !== null){ clearInterval(driveTimer); driveTimer = null; }
   }
@@ -2412,6 +2446,7 @@
   document.getElementById('dtog-tracks').addEventListener('click', function(){ setRollMode('tracks'); });
   document.getElementById('dtog-videos').addEventListener('click', function(){ setRollMode('videos'); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && driveEl.classList.contains('open')) closeDrive(); });
+  window.addEventListener('resize', placeStage);
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState === 'visible' && driveEl.classList.contains('open')) requestWake();
   });
