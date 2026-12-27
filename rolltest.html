@@ -97,7 +97,22 @@ document.getElementById('setstart').addEventListener('click', function(){ if(set
 document.getElementById('setskip').addEventListener('click', function(){ if(setW){ setW.skip(2); setTimeout(function(){ setReport('SC SET after SKIP2'); }, 2000); } });
 document.getElementById('setseek').addEventListener('click', function(){
   if(!setW) return;
-  setW.getDuration(function(d){ log('SC SET duration=' + d); setW.seekTo(Math.max(0, d - 3000)); });
+  setW.getDuration(function(d){
+    log('SC SET duration=' + d + ' — seeking to end-3s, then polling position');
+    setW.seekTo(Math.max(0, d - 3000));
+    var n = 0;
+    var iv = setInterval(function(){
+      n++;
+      setW.getPosition(function(p){
+        setW.getCurrentSoundIndex(function(idx){
+          setW.isPaused(function(paused){
+            log('SC SET poll ' + n + ': position=' + Math.round(p) + ' index=' + idx + ' paused=' + paused);
+          });
+        });
+      });
+      if(n >= 8) clearInterval(iv);
+    }, 2000);
+  });
 });
 
 // ---------- YouTube playlist ----------
