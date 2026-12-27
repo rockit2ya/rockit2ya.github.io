@@ -313,6 +313,7 @@
   <div id="drivemode" role="dialog" aria-label="Car and Gym Mode">
     <div class="dlabel">🚗 Car / Gym Mode 🏋️</div>
     <div class="dtitle" id="dtitle">Pick a track or video</div>
+    <div class="dartist">Johnny Rockit2ya🚀</div>
     <div class="dstatus" id="dstatus">Press play and the hits roll non-stop.</div>
     <div class="dcontrols">
       <button type="button" class="dbtn side" id="dprev" aria-label="Previous track">⏮</button>
@@ -1526,6 +1527,9 @@
   body.drive-open{overflow:hidden;}
   #drivemode .dlabel{font-size:.85rem; font-weight:800; letter-spacing:.22em; color:var(--cyan); text-transform:uppercase;}
   #drivemode .dtitle{font-size:clamp(1.7rem,6.5vw,2.8rem); font-weight:900; line-height:1.15; max-width:900px;}
+  /* House brand: artist name as a white cursive signature under the
+     song title — same treatment as the hero signature. */
+  #drivemode .dartist{font-family:'Great Vibes',cursive; font-size:clamp(2rem,7.5vw,3.1rem); color:#fff; text-shadow:0 0 18px rgba(255,46,166,.65); margin-top:-14px; line-height:1.1;}
   #drivemode .dstatus{color:var(--muted); font-size:clamp(.95rem,3.4vw,1.15rem); max-width:760px;}
   #drivemode .dcontrols{display:flex; align-items:center; justify-content:center; gap:clamp(14px,5vw,34px); margin-top:6px;}
   #drivemode .dbtn{border-radius:50%; border:1px solid rgba(0,229,255,.45); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; -webkit-tap-highlight-color:transparent;}
