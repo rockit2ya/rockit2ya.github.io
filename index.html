@@ -310,11 +310,20 @@
     </div>
   </section>
 
+  <div id="rollstage" aria-hidden="true">
+    <iframe id="rollsc" scrolling="no" frameborder="no" allow="autoplay" title="Rockit2ya Radio — tracks roll" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/johnnyrockit2ya/sets/rockit2ya-radio&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe>
+    <div id="rollyt"></div>
+  </div>
+
   <div id="drivemode" role="dialog" aria-label="Car and Gym Mode">
     <div class="dlabel">🚗 Car / Gym Mode 🏋️</div>
-    <div class="dtitle" id="dtitle">Pick a track or video</div>
+    <div class="dtitle" id="dtitle">Rockit2ya Radio</div>
     <div class="dartist">Johnny Rockit2ya🚀</div>
     <div class="dstatus" id="dstatus">Press play and the hits roll non-stop.</div>
+    <div class="dtogs" role="group" aria-label="Choose what rolls">
+      <button type="button" class="dtog on" id="dtog-tracks">🎵 Tracks</button>
+      <button type="button" class="dtog" id="dtog-videos">🎬 Videos</button>
+    </div>
     <div class="dcontrols">
       <button type="button" class="dbtn side" id="dprev" aria-label="Previous track">⏮</button>
       <button type="button" class="dbtn main" id="dplay" aria-label="Play or pause">▶</button>
@@ -1531,6 +1540,12 @@
      song title — same treatment as the hero signature. */
   #drivemode .dartist{font-family:'Great Vibes',cursive; font-size:clamp(2rem,7.5vw,3.1rem); color:#fff; text-shadow:0 0 18px rgba(255,46,166,.65); margin-top:-14px; line-height:1.1;}
   #drivemode .dstatus{color:var(--muted); font-size:clamp(.95rem,3.4vw,1.15rem); max-width:760px;}
+  #rollstage{position:fixed; left:-10000px; top:0; width:340px; height:200px; overflow:hidden;}
+  #rollstage #rollsc{width:340px; height:166px; border:0; display:block;}
+  #rollstage #rollyt{width:340px; height:191px;}
+  #drivemode .dtogs{display:flex; gap:10px; justify-content:center;}
+  #drivemode .dtog{padding:12px 22px; border-radius:999px; border:1px solid rgba(0,229,255,.45); background:rgba(255,255,255,.05); color:var(--text); font-weight:800; font-size:1rem; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  #drivemode .dtog.on{background:linear-gradient(135deg,var(--pink),var(--magenta)); border:none; color:#fff; box-shadow:0 8px 26px rgba(255,46,166,.4);}
   #drivemode .dcontrols{display:flex; align-items:center; justify-content:center; gap:clamp(14px,5vw,34px); margin-top:6px;}
   #drivemode .dbtn{border-radius:50%; border:1px solid rgba(0,229,255,.45); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1; -webkit-tap-highlight-color:transparent;}
   #drivemode .dbtn:active{transform:scale(.96);}
@@ -2175,80 +2190,191 @@
     loadSpot(spotOrder[spotPos]);
   });
 
-  // ---------- Car / Gym Mode + Media Session ----------
-  // One press starts the full-catalog roll (the queue already advances on
-  // its own and loops at the end); the overlay gives drivers and gym-goers
-  // glove-sized controls, and the Media Session wiring hands play / pause /
-  // next / previous to the lock screen, car head unit, steering wheel and
-  // headphone buttons. Overlay buttons dispatch to the SAME handlers as
-  // the on-page controls, so there is exactly one playback brain.
-  // The Spotlight only counts as "the player" when it is playing WITH
-  // sound. It autoplays muted on page load, and treating that silent
-  // roll as already-playing left Car / Gym Mode quiet on first use
-  // (Johnny's iPhone, Dec 27, 2026) — a muted video wall is not a
-  // listening session, so the mode always drives the main queue.
-  function msIsSpot(){ return !active && spotPlayer && spotReady && spotSound; }
-  function msToggle(){
-    if(active) toggleQueuePlay();
-    else if(msIsSpot()) spotPlayBtn.click();
-    else startAt(shuffle ? Math.floor(Math.random() * TOTAL) : 0, false);
+  // ---------- Car / Gym Mode: the never-stop rolls ----------
+  // Rebuilt Dec 27, 2026 around embed-native playlists, at Johnny's
+  // direction. The unified queue cannot advance on iPhone without a
+  // fresh tap per song (iOS honors embed play() only inside a tap), so
+  // the mode now drives two players that advance INSIDE their own
+  // widgets, where no per-song page call is needed:
+  //   Tracks roll — a SoundCloud widget loaded with Johnny's public
+  //     "Rockit2ya Radio" set. Mechanics verified on a test page
+  //     Dec 27, 2026: widget sees all 36 sounds, skip() lands exactly,
+  //     and a position-polled seek to end-3s rolled index 0 into
+  //     index 1 on its own, position counting up on the new track.
+  //   Videos roll — a YouTube player fed the catalog's 24 video IDs
+  //     via loadPlaylist() + setLoop(true); it advances internally.
+  // The overlay is a remote control for whichever roll is active;
+  // Media Session hands the same controls to the lock screen, car
+  // head unit, steering wheel and headphones. Exiting the mode leaves
+  // the roll playing (the note under the buttons says so).
+  var ROLL_SET_URL = 'https://soundcloud.com/johnnyrockit2ya/sets/rockit2ya-radio';
+  var ROLL_YT_IDS = ['Uaj54QCVcac','5TDLT9oOuoA','CwzufiZK6iI','jUGre3e-xPw','mCTvVw9wxmk','5ubJMCi3Mww','j7lqBqfqxKI','8_L_MTwADY4','p22LZELh-lU','Quhb-Hks7tc','7DhFSbGf458','8lafGXcc5vM','vueaGPcq1gQ','WG9u8BgoV6Y','o5WSVfdEw3U','xvrYCX_ots4','i-t3jr1Y_XY','UTu1UMhX030','Rtr1seO1Tcc','BqyPGjqrf6w','DnFowFy4fgY','za9UqODeVCg','ErlDF2sTjhQ','oGvsGjOAS2A'];
+  var rollMode = 'tracks'; // 'tracks' | 'videos'
+
+  // --- SoundCloud tracks roll ---
+  var rollSC = null, rollSCReady = false, rollSCPlaying = false;
+  var rollSCTitle = '', rollSCIndex = -1, rollSCCount = 0, rollSCWant = false;
+  function rollSCRefresh(){
+    if(!rollSC || !rollSCReady) return;
+    rollSC.getCurrentSoundIndex(function(idx){
+      rollSCIndex = idx;
+      rollSC.getCurrentSound(function(s){ if(s && s.title) rollSCTitle = s.title; driveSync(); });
+    });
   }
-  function msNext(){
-    if(active) document.getElementById('qnext').click();
-    else if(msIsSpot()) document.getElementById('spotnext').click();
+  function bindRollSC(){
+    if(typeof SC === 'undefined' || !SC.Widget){ setTimeout(bindRollSC, 300); return; }
+    rollSC = SC.Widget(document.getElementById('rollsc'));
+    rollSC.bind(SC.Widget.Events.READY, function(){
+      rollSCReady = true;
+      rollSC.getSounds(function(sounds){ rollSCCount = sounds.length; });
+      rollSCRefresh();
+      if(rollSCWant && rollMode === 'tracks') rollSC.play();
+    });
+    rollSC.bind(SC.Widget.Events.PLAY, function(){ rollSCPlaying = true; rollSCRefresh(); driveSync(); });
+    rollSC.bind(SC.Widget.Events.PAUSE, function(){ rollSCPlaying = false; driveSync(); });
   }
-  function msPrev(){
-    if(active) document.getElementById('qprev').click();
-    else if(msIsSpot()) document.getElementById('spotprev').click();
-  }
-  if('mediaSession' in navigator){
-    try{
-      navigator.mediaSession.setActionHandler('play', function(){
-        if(active && !playing) toggleQueuePlay();
-        else if(msIsSpot() && !spotPlaying) spotPlayBtn.click();
-        else if(!active && !msIsSpot()) startAt(shuffle ? Math.floor(Math.random() * TOTAL) : 0, false);
-      });
-      navigator.mediaSession.setActionHandler('pause', function(){
-        if(active && playing) toggleQueuePlay();
-        else if(msIsSpot() && spotPlaying) spotPlayBtn.click();
-      });
-      navigator.mediaSession.setActionHandler('nexttrack', msNext);
-      navigator.mediaSession.setActionHandler('previoustrack', msPrev);
-    }catch(e){ /* older browser — on-page controls still work */ }
-    var msSetTitle = function(t){
-      if(!t || t === 'Pick a track or video') return;
-      try{
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: t,
-          artist: 'Johnny Rockit2ya🚀',
-          album: 'Rockit2ya — Vibe Central',
-          artwork: [{src: 'hero-banner.jpg', sizes: '1200x630', type: 'image/jpeg'}]
-        });
-      }catch(e){ /* metadata is a bonus, never a blocker */ }
-    };
-    if(window.MutationObserver){
-      new MutationObserver(function(){ msSetTitle(np.textContent); }).observe(np, {childList: true, characterData: true, subtree: true});
-      new MutationObserver(function(){ msSetTitle(spotTitleEl.textContent); }).observe(spotTitleEl, {childList: true, characterData: true, subtree: true});
+  bindRollSC();
+
+  // --- YouTube videos roll ---
+  var rollYT = null, rollYTReady = false, rollYTPlaying = false, rollYTWant = false;
+  var rollYTTitle = '', rollYTIndex = -1, rollYTPoll = null;
+  function ensureRollYT(){
+    if(rollYT) return;
+    if(!ytApiAvailable()){
+      if(rollYTPoll === null){
+        var tries = 0;
+        rollYTPoll = setInterval(function(){
+          tries++;
+          if(ytApiAvailable() || rollYT || tries > 60){ clearInterval(rollYTPoll); rollYTPoll = null; if(!rollYT) ensureRollYT(); }
+        }, 250);
+      }
+      return;
     }
+    rollYT = new YT.Player('rollyt', {
+      width: '340', height: '191',
+      playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1 },
+      events: {
+        onReady: function(){
+          rollYTReady = true;
+          rollYT.loadPlaylist(ROLL_YT_IDS.slice(), 0, 0);
+          rollYT.setLoop(true);
+          if(rollYTWant && rollMode === 'videos') rollYT.playVideo();
+          driveSync();
+        },
+        onStateChange: function(e){
+          if(e.data === YT.PlayerState.PLAYING){
+            rollYTPlaying = true;
+            try{
+              var d = rollYT.getVideoData(); if(d && d.title) rollYTTitle = d.title;
+              rollYTIndex = rollYT.getPlaylistIndex();
+            }catch(err){}
+          }
+          else if(e.data === YT.PlayerState.PAUSED) rollYTPlaying = false;
+          driveSync();
+        },
+        onError: function(){ try{ rollYT.nextVideo(); }catch(err){} }
+      }
+    });
   }
 
+  // --- Roll transport ---
+  function rollIsPlaying(){ return rollMode === 'tracks' ? rollSCPlaying : rollYTPlaying; }
+  function rollPlay(){
+    if(rollMode === 'tracks'){
+      rollSCWant = true;
+      if(rollSC && rollSCReady) rollSC.play();
+    } else {
+      rollYTWant = true;
+      if(rollYT && rollYTReady) rollYT.playVideo();
+      else ensureRollYT();
+    }
+  }
+  function rollPause(){
+    if(rollMode === 'tracks'){ rollSCWant = false; if(rollSC && rollSCReady) rollSC.pause(); }
+    else { rollYTWant = false; if(rollYT && rollYTReady) rollYT.pauseVideo(); }
+  }
+  function rollToggle(){ if(rollIsPlaying()) rollPause(); else rollPlay(); driveSync(); }
+  function rollNext(){
+    if(rollMode === 'tracks'){
+      if(!rollSC || !rollSCReady) return;
+      rollSC.getCurrentSoundIndex(function(idx){
+        var n = rollSCCount > 0 ? (idx + 1) % rollSCCount : idx + 1;
+        rollSC.skip(n); rollSCWant = true; rollSC.play();
+        setTimeout(rollSCRefresh, 600);
+      });
+    } else if(rollYT && rollYTReady){ rollYTWant = true; rollYT.nextVideo(); }
+    driveSync();
+  }
+  function rollPrev(){
+    if(rollMode === 'tracks'){
+      if(!rollSC || !rollSCReady) return;
+      rollSC.getCurrentSoundIndex(function(idx){
+        var n = rollSCCount > 0 ? (idx - 1 + rollSCCount) % rollSCCount : 0;
+        rollSC.skip(n); rollSCWant = true; rollSC.play();
+        setTimeout(rollSCRefresh, 600);
+      });
+    } else if(rollYT && rollYTReady){ rollYTWant = true; rollYT.previousVideo(); }
+    driveSync();
+  }
+  function setRollMode(m){
+    if(m === rollMode){ return; }
+    // Pause the roll we are leaving, start the one we are entering.
+    if(rollMode === 'tracks'){ rollSCWant = false; if(rollSC && rollSCReady && rollSCPlaying) rollSC.pause(); }
+    else { rollYTWant = false; if(rollYT && rollYTReady && rollYTPlaying) rollYT.pauseVideo(); }
+    rollMode = m;
+    document.getElementById('dtog-tracks').classList.toggle('on', m === 'tracks');
+    document.getElementById('dtog-videos').classList.toggle('on', m === 'videos');
+    rollPlay();
+    driveSync();
+  }
+
+  // --- Media Session (lock screen / car / headphones) ---
+  if('mediaSession' in navigator){
+    try{
+      navigator.mediaSession.setActionHandler('play', rollPlay);
+      navigator.mediaSession.setActionHandler('pause', rollPause);
+      navigator.mediaSession.setActionHandler('nexttrack', rollNext);
+      navigator.mediaSession.setActionHandler('previoustrack', rollPrev);
+    }catch(e){ /* older browser — on-screen controls still work */ }
+  }
+  var rollMetaTitle = '';
+  function rollSetMeta(t){
+    if(!t || t === rollMetaTitle) return;
+    rollMetaTitle = t;
+    if(!('mediaSession' in navigator)) return;
+    try{
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: t,
+        artist: 'Johnny Rockit2ya🚀',
+        album: 'Rockit2ya — Vibe Central',
+        artwork: [{src: 'hero-banner.jpg', sizes: '1200x630', type: 'image/jpeg'}]
+      });
+    }catch(e){ /* metadata is a bonus, never a blocker */ }
+  }
+
+  // --- Overlay ---
   var driveEl = document.getElementById('drivemode');
   var dTitle = document.getElementById('dtitle');
   var dStatus = document.getElementById('dstatus');
   var dPlay = document.getElementById('dplay');
   var driveTimer = null, wakeLock = null;
   function driveSync(){
-    if(active && current >= 0){ dTitle.textContent = QUEUE[current].title; dStatus.textContent = statusEl.textContent; }
-    else if(spotCurrent >= 0){ dTitle.textContent = spotList[spotCurrent].title; dStatus.textContent = spotStatusEl.textContent; }
-    dPlay.textContent = (playing || spotPlaying) ? '⏸' : '▶';
-    // Held between songs: the next track is loaded and we intend to play
-    // (wantPlay), but iOS blocked the no-gesture start. Say so plainly
-    // and pulse the big button instead of pretending it is rolling.
-    var held = active && !playing && wantPlay;
-    dPlay.classList.toggle('held', held);
-    if(held) dStatus.textContent = 'Next: ' + QUEUE[current].title + ' — tap ▶ to play it. iPhone holds auto-play between songs; the lock-screen / steering-wheel Next button always works.';
+    if(rollMode === 'tracks'){
+      if(rollSCTitle) dTitle.textContent = rollSCTitle;
+      dStatus.textContent = rollSCReady
+        ? ('Rockit2ya Radio · Track ' + (rollSCIndex >= 0 ? rollSCIndex + 1 : '—') + ' of ' + (rollSCCount || 36) + ' — rolls on its own, skip anytime.')
+        : 'Warming up the tracks roll…';
+      rollSetMeta(rollSCTitle);
+    } else {
+      if(rollYTTitle) dTitle.textContent = rollYTTitle;
+      dStatus.textContent = rollYTReady
+        ? ('Music Videos · Video ' + (rollYTIndex >= 0 ? rollYTIndex + 1 : '—') + ' of ' + ROLL_YT_IDS.length + ' — rolls on its own, skip anytime.')
+        : 'Warming up the videos roll…';
+      rollSetMeta(rollYTTitle);
+    }
+    dPlay.textContent = rollIsPlaying() ? '⏸' : '▶';
     if('mediaSession' in navigator){
-      try{ navigator.mediaSession.playbackState = (playing || spotPlaying) ? 'playing' : (active || spotCurrent >= 0 ? 'paused' : 'none'); }catch(e){}
+      try{ navigator.mediaSession.playbackState = rollIsPlaying() ? 'playing' : 'paused'; }catch(e){}
     }
   }
   function requestWake(){
@@ -2263,8 +2389,11 @@
   function openDrive(){
     driveEl.classList.add('open');
     document.body.classList.add('drive-open');
-    if(!active) document.getElementById('qplay').click(); // the proven one-press start of the roll
-    else if(!playing) toggleQueuePlay(); // resume a paused queue
+    // The rolls own the mode now: quiet the page players so nothing
+    // talks over the roll.
+    if(active && playing) toggleQueuePlay();
+    if(spotPlayer && spotReady && spotPlaying) spotPlayBtn.click();
+    if(!rollIsPlaying()) rollPlay();
     driveSync();
     requestWake();
     if(driveTimer === null) driveTimer = setInterval(driveSync, 500);
@@ -2277,9 +2406,11 @@
   }
   document.getElementById('qdrive').addEventListener('click', openDrive);
   document.getElementById('dexit').addEventListener('click', closeDrive);
-  document.getElementById('dplay').addEventListener('click', function(){ msToggle(); driveSync(); });
-  document.getElementById('dnext').addEventListener('click', function(){ msNext(); driveSync(); });
-  document.getElementById('dprev').addEventListener('click', function(){ msPrev(); driveSync(); });
+  document.getElementById('dplay').addEventListener('click', rollToggle);
+  document.getElementById('dnext').addEventListener('click', rollNext);
+  document.getElementById('dprev').addEventListener('click', rollPrev);
+  document.getElementById('dtog-tracks').addEventListener('click', function(){ setRollMode('tracks'); });
+  document.getElementById('dtog-videos').addEventListener('click', function(){ setRollMode('videos'); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && driveEl.classList.contains('open')) closeDrive(); });
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState === 'visible' && driveEl.classList.contains('open')) requestWake();
