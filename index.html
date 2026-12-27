@@ -1516,7 +1516,11 @@
   .qmodebtn span{display:inline-block; padding:8px 14px; font-family:'Inter',system-ui,sans-serif; font-weight:800; font-size:.82rem; letter-spacing:.04em; color:var(--muted); transition:background .12s ease, color .12s ease;}
   .qmodebtn input:checked + span{background:linear-gradient(90deg,var(--pink),var(--magenta)); color:#fff;}
   .qmodebtn input:focus-visible + span{outline:2px solid var(--cyan); outline-offset:-2px;}
-  .qbtn.drive{background:linear-gradient(90deg,var(--cyan),var(--pink)); color:#fff; border:none;}
+  /* Deliberately quiet: a filled, glowing button reads as a mode that is
+     already ON (Johnny's first-visit impression, Dec 27, 2026). The only
+     filled button in the controls is Play; Car / Gym Mode is an entry
+     point, styled like the other secondary controls with a cyan hint. */
+  .qbtn.drive{background:var(--panel2); border:1px solid rgba(0,229,255,.5); color:var(--text);}
   #drivemode{position:fixed; inset:0; z-index:9999; display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:24px; text-align:center; background:radial-gradient(120% 120% at 50% 0%,#1b1035 0%,#0a0618 60%,#05030d 100%); color:var(--text);}
   #drivemode.open{display:flex;}
   body.drive-open{overflow:hidden;}
