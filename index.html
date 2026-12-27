@@ -1675,8 +1675,7 @@
   var changeStamp = 0;         // when the current item was loaded
   var scPlayedThisLoad = false; // SC PLAY event seen for the current load
   var scProgressSeen = false;   // SC PLAY_PROGRESS past 0.5 s for the current load (proof of real playback)
-  var playedThisLoad = false;   // either player genuinely played this load (PLAY/PLAYING event, not intent)
-  var pausedPosMs = 0;          // playback position captured when the current load paused
+
 
   // ---------- status / highlight ----------
   function refreshStatus(){
@@ -1692,7 +1691,7 @@
   function renderPlayBtn(){
     if(!active) playBtn.textContent = '▶ Play the Full Catalog';
     else if(playing) playBtn.textContent = '⏸ Pause';
-    else playBtn.textContent = (playedThisLoad && pausedPosMs > 1500) ? '▶ Resume' : '▶ Play';
+    else playBtn.textContent = '▶ Play';
   }
   function setPlaying(p){ playing = p; renderPlayBtn(); }
 
@@ -1761,8 +1760,8 @@
         },
         onStateChange: function(e){
           if(e.data === YT.PlayerState.ENDED) advance();
-          else if(e.data === YT.PlayerState.PLAYING){ clearYTWatchdog(); playedThisLoad = true; setPlaying(true); }
-          else if(e.data === YT.PlayerState.PAUSED){ try { pausedPosMs = ytPlayer.getCurrentTime() * 1000; } catch(e){} setPlaying(false); }
+          else if(e.data === YT.PlayerState.PLAYING){ clearYTWatchdog(); setPlaying(true); }
+          else if(e.data === YT.PlayerState.PAUSED) setPlaying(false);
         },
         onError: function(){ clearYTWatchdog(); skip(); }
       }
@@ -1779,16 +1778,16 @@
       if(pendingSC !== null){ var u = pendingSC; pendingSC = null; scLoad(u); }
     });
     scWidget.bind(SC.Widget.Events.FINISH, function(){ advance(); });
-    scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; playedThisLoad = true; setPlaying(true); });
+    scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; setPlaying(true); });
     scWidget.bind(SC.Widget.Events.PLAY_PROGRESS, function(e){
       // The one signal that cannot lie: the position actually moved.
-      if(e && e.currentPosition > 500){ scProgressSeen = true; playedThisLoad = true; if(wantPlay && !playing) setPlaying(true); }
+      if(e && e.currentPosition > 500){ scProgressSeen = true; if(wantPlay && !playing) setPlaying(true); }
     });
     scWidget.bind(SC.Widget.Events.PAUSE, function(){
       // A PAUSE before any PLAY for this load usually means the browser
       // blocked autoplay; the enforce checks below retry and then set the
       // button honestly. A PAUSE after PLAY is a real user pause.
-      if(scPlayedThisLoad){ wantPlay = false; setPlaying(false); scWidget.getPosition(function(p){ pausedPosMs = p; renderPlayBtn(); }); }
+      if(scPlayedThisLoad){ wantPlay = false; setPlaying(false); }
     });
   }
   bindSC();
@@ -1962,8 +1961,6 @@
     var item = QUEUE[qi];
     current = qi;
     active = true;
-    playedThisLoad = false;
-    pausedPosMs = 0;
     wantPlay = true;
     changeStamp = Date.now();
     np.textContent = item.title;
