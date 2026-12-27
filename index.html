@@ -291,7 +291,7 @@
     <div class="playerbox">
       <h3><span>▶</span> <span id="nowplaying" style="color:var(--text)">Pick a track or video</span></h3>
       <div class="qcontrols">
-        <button type="button" class="qbtn main" id="qplay">▶ Play the Full Catalog</button>
+        <button type="button" class="qbtn main" id="qplay">▶ Play</button>
         <button type="button" class="qbtn" id="qprev">⏮ Prev</button>
         <button type="button" class="qbtn" id="qnext">Next ⏭</button>
         <button type="button" class="qbtn" id="qshare">↗ Share</button>
@@ -1689,9 +1689,7 @@
     if(current >= 0 && cards[QUEUE[current].row]) cards[QUEUE[current].row].classList.add('playing');
   }
   function renderPlayBtn(){
-    if(!active) playBtn.textContent = '▶ Play the Full Catalog';
-    else if(playing) playBtn.textContent = '⏸ Pause';
-    else playBtn.textContent = '▶ Play';
+    playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
   }
   function setPlaying(p){ playing = p; renderPlayBtn(); }
 
