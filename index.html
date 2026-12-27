@@ -1716,6 +1716,7 @@
       events: {
         onReady: function(){
           ytReady = true;
+          try { ytPlayer.getIframe().setAttribute('allow', 'autoplay; encrypted-media; fullscreen'); } catch(e) {}
           clearYTWatchdog();
           if(pendingYT !== null){
             var r = pendingYT; pendingYT = null;
@@ -1879,6 +1880,33 @@
     rafId = requestAnimationFrame(step);
   }
 
+  // Persistent autoplay nudge. On iPhone especially, a skip (or the
+  // first start) loads the next embed but iOS holds the actual play,
+  // leaving the listener to tap Play again (Johnny, Dec 27, 2026).
+  // For ~3 seconds after each item starts, re-issue play() every
+  // 700 ms until the embed's own ground truth says it is playing.
+  var nudgeTimer = null;
+  function nudgePlay(qi){
+    if(nudgeTimer){ clearTimeout(nudgeTimer); nudgeTimer = null; }
+    var tries = 0;
+    var step = function(){
+      nudgeTimer = null;
+      if(!wantPlay || current !== qi) return;
+      var item = QUEUE[qi];
+      if(item.t === 'sc'){
+        if(!scWidget || !scReady) return;
+        scWidget.isPlaying(function(ip){
+          if(!wantPlay || current !== qi) return;
+          if(!ip){ scWidget.play(); if(++tries < 4) nudgeTimer = setTimeout(step, 700); }
+        });
+      } else {
+        if(!ytPlayer || !ytReady) return;
+        var st = ytPlayer.getPlayerState();
+        if(st !== 1 && st !== 3){ ytPlayer.playVideo(); if(++tries < 4) nudgeTimer = setTimeout(step, 700); }
+      }
+    };
+    nudgeTimer = setTimeout(step, 600);
+  }
   function playItem(qi, scroll){
     var item = QUEUE[qi];
     current = qi;
@@ -1917,6 +1945,7 @@
       else pendingSC = item.ref;
     }
     setPlaying(true); // autoplay intent; PLAYING/PLAY events confirm, PAUSE corrects
+    nudgePlay(qi);
     refreshStatus();
     highlight();
     syncUrl(item);
