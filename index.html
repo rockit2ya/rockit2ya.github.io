@@ -2134,7 +2134,12 @@
   // next / previous to the lock screen, car head unit, steering wheel and
   // headphone buttons. Overlay buttons dispatch to the SAME handlers as
   // the on-page controls, so there is exactly one playback brain.
-  function msIsSpot(){ return !active && spotPlayer && spotReady; }
+  // The Spotlight only counts as "the player" when it is playing WITH
+  // sound. It autoplays muted on page load, and treating that silent
+  // roll as already-playing left Car / Gym Mode quiet on first use
+  // (Johnny's iPhone, Dec 27, 2026) — a muted video wall is not a
+  // listening session, so the mode always drives the main queue.
+  function msIsSpot(){ return !active && spotPlayer && spotReady && spotSound; }
   function msToggle(){
     if(active) toggleQueuePlay();
     else if(msIsSpot()) spotPlayBtn.click();
@@ -2204,7 +2209,8 @@
   function openDrive(){
     driveEl.classList.add('open');
     document.body.classList.add('drive-open');
-    if(!active && !spotPlaying) msToggle(); // the one press that starts the roll
+    if(!active) document.getElementById('qplay').click(); // the proven one-press start of the roll
+    else if(!playing) toggleQueuePlay(); // resume a paused queue
     driveSync();
     requestWake();
     if(driveTimer === null) driveTimer = setInterval(driveSync, 500);
