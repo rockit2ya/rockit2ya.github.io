@@ -2095,8 +2095,10 @@
   // catalog in a random order, advancing on its own until stopped.
   // It does NOT autoplay: browsers only allow autoplay with the sound
   // off, and a silently rolling video confused visitors (Johnny's call,
-  // Dec 27, 2026). The player is created lazily on the first Play press
-  // and starts WITH sound — one press, no unmute step to figure out.
+  // Dec 27, 2026). It starts WITH sound on the Play press — one press,
+  // no unmute step to figure out. To make that one press work on iOS,
+  // the player is built on the visitor's first touch anywhere on the
+  // page (see below), not by the Play press itself.
   // The Sound button remains as a mute toggle. The two players take
   // turns: starting one pauses the other.
   var spotList = QUEUE.filter(function(it){ return it.t === 'yt'; });
@@ -2190,12 +2192,19 @@
       }
     });
   }
-  // No ensureSpotPlayer() at load: the player is built on the first
-  // Play press (see below), so nothing rolls — or sits mute — before
-  // the visitor asks for it.
+  // No ensureSpotPlayer() at load, so nothing rolls — or sits mute —
+  // before the visitor asks for it. But build it on the first touch or
+  // click anywhere on the page: iOS only allows with-sound playback
+  // when playVideo() runs inside the tap itself, and a player created
+  // BY the Play tap can only be started afterwards, from onReady —
+  // outside the gesture — which iOS refuses (the first-tap-does-
+  // nothing bug, Dec 27, 2026). Scrolling down to the Spotlight is
+  // itself a touch, so by the time Play is tapped the player is ready
+  // and the tap starts it first try.
+  document.addEventListener('pointerdown', function(){ ensureSpotPlayer(); }, { once: true });
   spotPlayBtn.addEventListener('click', function(){
     if(!spotPlayer){ spotWantPlay = true; ensureSpotPlayer(); return; }
-    if(!spotReady) return;
+    if(!spotReady){ spotWantPlay = true; return; }
     if(spotPlaying){ spotWantPlay = false; spotPlayer.pauseVideo(); }
     else {
       spotWantPlay = true;
