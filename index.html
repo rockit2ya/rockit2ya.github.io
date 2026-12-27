@@ -1674,6 +1674,7 @@
   var wantPlay = false;        // queue intends playback (vs. user paused)
   var changeStamp = 0;         // when the current item was loaded
   var scPlayedThisLoad = false; // SC PLAY event seen for the current load
+  var scProgressSeen = false;   // SC PLAY_PROGRESS past 0.5 s for the current load (proof of real playback)
   var playedThisLoad = false;   // either player genuinely played this load (PLAY/PLAYING event, not intent)
   var pausedPosMs = 0;          // playback position captured when the current load paused
 
@@ -1779,6 +1780,10 @@
     });
     scWidget.bind(SC.Widget.Events.FINISH, function(){ advance(); });
     scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; playedThisLoad = true; setPlaying(true); });
+    scWidget.bind(SC.Widget.Events.PLAY_PROGRESS, function(e){
+      // The one signal that cannot lie: the position actually moved.
+      if(e && e.currentPosition > 500){ scProgressSeen = true; playedThisLoad = true; if(wantPlay && !playing) setPlaying(true); }
+    });
     scWidget.bind(SC.Widget.Events.PAUSE, function(){
       // A PAUSE before any PLAY for this load usually means the browser
       // blocked autoplay; the enforce checks below retry and then set the
@@ -1795,6 +1800,7 @@
   // settles on Play so one tap continues — the most the embed allows.
   function scLoad(url){
     scPlayedThisLoad = false;
+    scProgressSeen = false;
     var opts = {auto_play:true, hide_related:true, show_comments:false, show_user:true, show_reposts:false, show_teaser:false, visual:true, color:'ff2ea6',
       callback:function(){ if(wantPlay) scWidget.play(); }};
     scWidget.load(url, opts);
@@ -1812,13 +1818,17 @@
       if(!wantPlay || scPlayedThisLoad) return;
       scWidget.isPaused(function(p){ if(p) setPlaying(false); });
     }, 3400);
-    // Dead-man's switch: if the widget bridge never answers isPaused (seen
-    // in some in-app browsers), the optimistic Pause label would stick
-    // forever over a silent 0:00. No PLAY event within ~4.6 s of a fresh
-    // load means nothing is playing, whatever the bridge says.
+    // Progress watchdog: PLAY alone does not prove playback — in some
+    // browsers the widget fires PLAY and shows its pause icon while the
+    // stream sits stalled at 0:00 (seen in the iOS in-app browser), and
+    // if the widget bridge never answers, the optimistic Pause label
+    // would stick forever over silence. If the position has not moved
+    // past half a second within ~5 s of the load, nothing is playing,
+    // whatever the widget claims; if progress arrives later, the
+    // PLAY_PROGRESS handler flips the label back on its own.
     setTimeout(function(){
-      if(wantPlay && !scPlayedThisLoad && playing) setPlaying(false);
-    }, 4600);
+      if(wantPlay && !scProgressSeen) setPlaying(false);
+    }, 5200);
   }
 
   // ---------- queue core ----------
@@ -1976,6 +1986,12 @@
           var st = ytPlayer.getPlayerState();
           if(st !== 1 && st !== 3) setPlaying(false);
         }, 3000);
+        // Same progress test as the SoundCloud watchdog: PLAYING with the
+        // clock still at ~0 after ~5 s is a stall, not playback.
+        setTimeout(function(){
+          if(!wantPlay || current !== qi || !ytReady || !ytPlayer) return;
+          if(ytPlayer.getPlayerState() === 1 && ytPlayer.getCurrentTime() < 0.5) setPlaying(false);
+        }, 5200);
       }
       else { pendingYT = item.ref; ensureYTPlayer(); armYTWatchdog(); }
     } else {
