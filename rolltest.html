@@ -19,9 +19,14 @@
   <button id="scseek">SC Seek to end-3s</button>
 </div>
 
-<h2>SoundCloud SET widget (cap test — set page says 9 tracks)</h2>
+<h2>SoundCloud SET widget (Rockit2ya Radio — set page says 36 tracks)</h2>
 <iframe id="scset" width="100%" height="300" scrolling="no" frameborder="no" allow="autoplay"
-  src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/johnnyrockit2ya/sets/rockit2ya-music&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe>
+  src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/johnnyrockit2ya/sets/rockit2ya-radio&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe>
+<div>
+  <button id="setstart">SET Start</button>
+  <button id="setskip">SET Skip to index 2</button>
+  <button id="setseek">SET Seek to end-3s</button>
+</div>
 
 <h2>YouTube playlist roll</h2>
 <div id="ytplayer"></div>
@@ -69,18 +74,31 @@ document.getElementById('scseek').addEventListener('click', function(){
 });
 
 // ---------- SoundCloud set widget ----------
-function bindSet(){
-  if(typeof SC === 'undefined' || !SC.Widget){ setTimeout(bindSet, 300); return; }
-  var w = SC.Widget(document.getElementById('scset'));
-  w.bind(SC.Widget.Events.READY, function(){
-    w.getSounds(function(sounds){
-      w.getCurrentSound(function(s){
-        log('SC SET READY: sounds=' + sounds.length + ' current=' + (s ? s.title : '(none)'));
+var setW = null;
+function setReport(tag){
+  if(!setW) return;
+  setW.getSounds(function(sounds){
+    setW.getCurrentSoundIndex(function(idx){
+      setW.getCurrentSound(function(s){
+        log(tag + ': sounds=' + sounds.length + ' index=' + idx + ' current=' + (s ? s.title : '(none)'));
       });
     });
   });
 }
+function bindSet(){
+  if(typeof SC === 'undefined' || !SC.Widget){ setTimeout(bindSet, 300); return; }
+  setW = SC.Widget(document.getElementById('scset'));
+  setW.bind(SC.Widget.Events.READY, function(){ log('SC SET READY event'); setReport('SC SET READY'); });
+  setW.bind(SC.Widget.Events.PLAY, function(){ log('SC SET PLAY event'); setReport('SC SET PLAY'); });
+  setW.bind(SC.Widget.Events.PAUSE, function(){ log('SC SET PAUSE event'); });
+}
 bindSet();
+document.getElementById('setstart').addEventListener('click', function(){ if(setW) setW.play(); });
+document.getElementById('setskip').addEventListener('click', function(){ if(setW){ setW.skip(2); setTimeout(function(){ setReport('SC SET after SKIP2'); }, 2000); } });
+document.getElementById('setseek').addEventListener('click', function(){
+  if(!setW) return;
+  setW.getDuration(function(d){ log('SC SET duration=' + d); setW.seekTo(Math.max(0, d - 3000)); });
+});
 
 // ---------- YouTube playlist ----------
 var YTIDS = ["Uaj54QCVcac", "5TDLT9oOuoA", "CwzufiZK6iI", "jUGre3e-xPw", "mCTvVw9wxmk", "5ubJMCi3Mww", "j7lqBqfqxKI", "8_L_MTwADY4", "p22LZELh-lU", "Quhb-Hks7tc", "7DhFSbGf458", "8lafGXcc5vM", "vueaGPcq1gQ", "WG9u8BgoV6Y", "o5WSVfdEw3U", "xvrYCX_ots4", "i-t3jr1Y_XY", "UTu1UMhX030", "Rtr1seO1Tcc", "BqyPGjqrf6w", "DnFowFy4fgY", "za9UqODeVCg", "ErlDF2sTjhQ", "oGvsGjOAS2A"];
