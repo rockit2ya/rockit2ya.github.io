@@ -2100,6 +2100,23 @@
     });
   }
   ensureSpotPlayer();
+  // Autoplay with sound is blocked by every browser until the visitor
+  // interacts, so the Spotlight cannot literally start unmuted. Closest
+  // honest version: the FIRST tap or click anywhere on the page turns
+  // the Spotlight's sound on (unless the main queue is already the
+  // listening session), so from the visitor's side it starts with sound
+  // the moment they touch anything.
+  var spotAutoUnmuteDone = false;
+  document.addEventListener('pointerdown', function(){
+    if(spotAutoUnmuteDone) return;
+    if(active || spotSound){ spotAutoUnmuteDone = true; return; }
+    if(!spotPlayer || !spotReady || !spotPlaying) return; // not rolling yet — keep listening
+    spotAutoUnmuteDone = true;
+    spotSound = true;
+    spotPlayer.unMute();
+    spotPlayer.setVolume(100);
+    spotRenderBtn();
+  });
   spotPlayBtn.addEventListener('click', function(){
     if(!spotPlayer || !spotReady) return;
     if(spotPlaying){ spotWantPlay = false; spotPlayer.pauseVideo(); }
