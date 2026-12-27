@@ -2414,14 +2414,28 @@
     if(!('mediaSession' in navigator)) return;
     try{ navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; }catch(e){}
   }
+  var msIsIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function msInstall(handlers){
     msMetaKey = '';
     if(!('mediaSession' in navigator)) return;
     try{
+      if(msIsIOS){
+        // Verified Dec 27, 2026 (issue #25): on iOS, transport presses
+        // for embed playback never reach page handlers — the embed's
+        // own session owns Now Playing — so offering next/prev only
+        // paints dead skip buttons in cars. Withdraw them on iOS and
+        // let the embed's working ±10-second controls show instead.
+        // Desktop/Android Chrome route presses to the page correctly,
+        // so the handlers stay registered everywhere else.
+        navigator.mediaSession.setActionHandler('nexttrack', null);
+        navigator.mediaSession.setActionHandler('previoustrack', null);
+      } else {
+        navigator.mediaSession.setActionHandler('nexttrack', handlers.next);
+        navigator.mediaSession.setActionHandler('previoustrack', handlers.prev);
+      }
       navigator.mediaSession.setActionHandler('play', handlers.play);
       navigator.mediaSession.setActionHandler('pause', handlers.pause);
-      navigator.mediaSession.setActionHandler('nexttrack', handlers.next);
-      navigator.mediaSession.setActionHandler('previoustrack', handlers.prev);
     }catch(e){ /* older browser — on-screen controls still work */ }
   }
   function installRollMS(){
