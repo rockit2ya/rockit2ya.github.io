@@ -1674,6 +1674,7 @@
   var wantPlay = false;        // queue intends playback (vs. user paused)
   var changeStamp = 0;         // when the current item was loaded
   var scPlayedThisLoad = false; // SC PLAY event seen for the current load
+  var playedThisLoad = false;   // either player genuinely played this load (PLAY/PLAYING event, not intent)
 
   // ---------- status / highlight ----------
   function refreshStatus(){
@@ -1689,7 +1690,7 @@
   function renderPlayBtn(){
     if(!active) playBtn.textContent = '▶ Play the Full Catalog';
     else if(playing) playBtn.textContent = '⏸ Pause';
-    else playBtn.textContent = '▶ Resume';
+    else playBtn.textContent = playedThisLoad ? '▶ Resume' : '▶ Play';
   }
   function setPlaying(p){ playing = p; renderPlayBtn(); }
 
@@ -1758,7 +1759,7 @@
         },
         onStateChange: function(e){
           if(e.data === YT.PlayerState.ENDED) advance();
-          else if(e.data === YT.PlayerState.PLAYING){ clearYTWatchdog(); setPlaying(true); }
+          else if(e.data === YT.PlayerState.PLAYING){ clearYTWatchdog(); playedThisLoad = true; setPlaying(true); }
           else if(e.data === YT.PlayerState.PAUSED) setPlaying(false);
         },
         onError: function(){ clearYTWatchdog(); skip(); }
@@ -1776,7 +1777,7 @@
       if(pendingSC !== null){ var u = pendingSC; pendingSC = null; scLoad(u); }
     });
     scWidget.bind(SC.Widget.Events.FINISH, function(){ advance(); });
-    scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; setPlaying(true); });
+    scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; playedThisLoad = true; setPlaying(true); });
     scWidget.bind(SC.Widget.Events.PAUSE, function(){
       // A PAUSE before any PLAY for this load usually means the browser
       // blocked autoplay; the enforce checks below retry and then set the
@@ -1943,6 +1944,7 @@
     var item = QUEUE[qi];
     current = qi;
     active = true;
+    playedThisLoad = false;
     wantPlay = true;
     changeStamp = Date.now();
     np.textContent = item.title;
@@ -1954,7 +1956,7 @@
       if(ytReady && ytPlayer){
         ytPlayer.loadVideoById(item.ref); ytPlayer.playVideo();
         // Enforce autoplay: if the video is not actually playing shortly
-        // after the load, ask once more, then show Resume honestly.
+        // after the load, ask once more, then show the paused label honestly.
         setTimeout(function(){
           if(!wantPlay || current !== qi || !ytReady || !ytPlayer) return;
           var st = ytPlayer.getPlayerState();
