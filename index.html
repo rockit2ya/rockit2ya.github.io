@@ -270,17 +270,17 @@
 
   <section id="spotlight">
     <h2 class="sec">Spotlight</h2>
-    <p class="secsub">All 24 of my YouTube videos on shuffle — they start rolling on their own, one after another. Tap for sound, jump with Next or Prev, stop anytime.</p>
+    <p class="secsub">All 24 of my YouTube videos on shuffle — hit Play and they roll one after another, with sound from the first second. Jump with Next or Prev, stop anytime.</p>
     <div class="playerbox">
       <h3><span>▶</span> <span id="spottitle" style="color:var(--text)">Spotlight Shuffle</span></h3>
       <div class="qcontrols">
-        <button type="button" class="qbtn main" id="spotplay">⏸ Stop</button>
+        <button type="button" class="qbtn main" id="spotplay">▶ Play</button>
         <button type="button" class="qbtn" id="spotprev">⏮ Prev</button>
         <button type="button" class="qbtn" id="spotnext">Next ⏭</button>
-        <button type="button" class="qbtn" id="spotsound">🔇 Sound: Off</button>
+        <button type="button" class="qbtn" id="spotsound">🔊 Sound: On</button>
         <button type="button" class="qbtn" id="spotshare">↗ Share</button>
       </div>
-      <p class="meta" id="spotstatus">Shuffling all 24 videos…</p>
+      <p class="meta" id="spotstatus">Press Play — all 24 videos on shuffle, with sound.</p>
       <div class="frame" id="spotframe"><div id="spotplayer"></div></div>
     </div>
   </section>
@@ -2006,12 +2006,15 @@
   // ---------- Spotlight shuffle (all YouTube videos) ----------
   // A second, independent YouTube player that rolls every video in the
   // catalog in a random order, advancing on its own until stopped.
-  // Browsers only allow autoplay with the sound off, so it starts muted;
-  // the Sound button (or pressing Play) turns the sound on. The two
-  // players take turns: starting one pauses the other.
+  // It does NOT autoplay: browsers only allow autoplay with the sound
+  // off, and a silently rolling video confused visitors (Johnny's call,
+  // Dec 27, 2026). The player is created lazily on the first Play press
+  // and starts WITH sound — one press, no unmute step to figure out.
+  // The Sound button remains as a mute toggle. The two players take
+  // turns: starting one pauses the other.
   var spotList = QUEUE.filter(function(it){ return it.t === 'yt'; });
   var spotOrder = [], spotPos = -1, spotCurrent = -1;
-  var spotPlayer = null, spotReady = false, spotPlaying = false, spotSound = false, spotWantPlay = true;
+  var spotPlayer = null, spotReady = false, spotPlaying = false, spotSound = true, spotWantPlay = false;
   var spotTitleEl = document.getElementById('spottitle');
   var spotStatusEl = document.getElementById('spotstatus');
   var spotPlayBtn = document.getElementById('spotplay');
@@ -2076,7 +2079,7 @@
     spotOrder = shuffleIdx(spotList.length);
     spotPos = 0;
     spotCurrent = spotOrder[0];
-    var pvars = {rel: 0, playsinline: 1, autoplay: 1, mute: 1};
+    var pvars = {rel: 0, playsinline: 1};
     if(window.location && /^https?:$/.test(window.location.protocol) && window.location.origin) pvars.origin = window.location.origin;
     spotPlayer = new YT.Player('spotplayer', {
       width: '100%', height: '100%',
@@ -2085,8 +2088,9 @@
       events: {
         onReady: function(){
           spotReady = true;
-          spotPlayer.mute();
-          spotPlayer.playVideo();
+          spotPlayer.unMute();
+          spotPlayer.setVolume(100);
+          if(spotWantPlay) spotPlayer.playVideo();
           spotRefreshStatus();
           spotRenderBtn();
         },
@@ -2099,26 +2103,12 @@
       }
     });
   }
-  ensureSpotPlayer();
-  // Autoplay with sound is blocked by every browser until the visitor
-  // interacts, so the Spotlight cannot literally start unmuted. Closest
-  // honest version: the FIRST tap or click anywhere on the page turns
-  // the Spotlight's sound on (unless the main queue is already the
-  // listening session), so from the visitor's side it starts with sound
-  // the moment they touch anything.
-  var spotAutoUnmuteDone = false;
-  document.addEventListener('pointerdown', function(){
-    if(spotAutoUnmuteDone) return;
-    if(active || spotSound){ spotAutoUnmuteDone = true; return; }
-    if(!spotPlayer || !spotReady || !spotPlaying) return; // not rolling yet — keep listening
-    spotAutoUnmuteDone = true;
-    spotSound = true;
-    spotPlayer.unMute();
-    spotPlayer.setVolume(100);
-    spotRenderBtn();
-  });
+  // No ensureSpotPlayer() at load: the player is built on the first
+  // Play press (see below), so nothing rolls — or sits mute — before
+  // the visitor asks for it.
   spotPlayBtn.addEventListener('click', function(){
-    if(!spotPlayer || !spotReady) return;
+    if(!spotPlayer){ spotWantPlay = true; ensureSpotPlayer(); return; }
+    if(!spotReady) return;
     if(spotPlaying){ spotWantPlay = false; spotPlayer.pauseVideo(); }
     else {
       spotWantPlay = true;
