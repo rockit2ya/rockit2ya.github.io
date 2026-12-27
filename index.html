@@ -1779,7 +1779,16 @@
       if(pendingSC !== null){ var u = pendingSC; pendingSC = null; scLoad(u); }
     });
     scWidget.bind(SC.Widget.Events.FINISH, function(){ advance(); });
-    scWidget.bind(SC.Widget.Events.PLAY, function(){ scPlayedThisLoad = true; setPlaying(true); });
+    scWidget.bind(SC.Widget.Events.PLAY, function(){
+      scPlayedThisLoad = true;
+      // Believe a play announcement only when the page asked for one.
+      // The preloaded widget can announce PLAY while it initializes,
+      // before any tap (reproduced Dec 27, 2026: fresh load, zero
+      // touches, the button flipped itself to Pause within 10 s over
+      // silence, issue #28). Every real start sets wantPlay first;
+      // an uninvited PLAY changes nothing.
+      if(wantPlay) setPlaying(true);
+    });
     scWidget.bind(SC.Widget.Events.PLAY_PROGRESS, function(e){
       // The one signal that cannot lie: the position actually moved.
       if(e && e.currentPosition > 500){ scProgressSeen = true; if(wantPlay && !playing) setPlaying(true); }
