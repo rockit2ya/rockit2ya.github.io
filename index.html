@@ -2097,8 +2097,8 @@
   // off, and a silently rolling video confused visitors (Johnny's call,
   // Dec 27, 2026). It starts WITH sound on the Play press — one press,
   // no unmute step to figure out. To make that one press work on iOS,
-  // the player is built on the visitor's first touch anywhere on the
-  // page (see below), not by the Play press itself.
+  // the player is built at load, cued and paused (see below) — a
+  // player created by the Play press itself cannot be started by it.
   // The Sound button remains as a mute toggle. The two players take
   // turns: starting one pauses the other.
   var spotList = QUEUE.filter(function(it){ return it.t === 'yt'; });
@@ -2177,6 +2177,11 @@
       events: {
         onReady: function(){
           spotReady = true;
+          // Same recipe as the catalog player, which starts on the
+          // first tap: without the autoplay allowance on the iframe,
+          // iOS treats a playVideo() from the page's own button as
+          // uninvited and refuses it.
+          try { spotPlayer.getIframe().setAttribute('allow', 'autoplay; encrypted-media; fullscreen'); } catch(e) {}
           spotPlayer.unMute();
           spotPlayer.setVolume(100);
           if(spotWantPlay) spotPlayer.playVideo();
@@ -2192,16 +2197,18 @@
       }
     });
   }
-  // No ensureSpotPlayer() at load, so nothing rolls — or sits mute —
-  // before the visitor asks for it. But build it on the first touch or
-  // click anywhere on the page: iOS only allows with-sound playback
-  // when playVideo() runs inside the tap itself, and a player created
-  // BY the Play tap can only be started afterwards, from onReady —
-  // outside the gesture — which iOS refuses (the first-tap-does-
-  // nothing bug, Dec 27, 2026). Scrolling down to the Spotlight is
-  // itself a touch, so by the time Play is tapped the player is ready
-  // and the tap starts it first try.
-  document.addEventListener('pointerdown', function(){ ensureSpotPlayer(); }, { once: true });
+  // Build the player at load, cued and paused: nothing rolls — or
+  // sits mute — before the visitor asks for it, but the player is
+  // ready long before the Play tap lands. Two earlier attempts at
+  // later creation (by the Play tap itself, then on the first touch
+  // anywhere) still cost Johnny a second tap on his iPhone: a player
+  // created by, or only moments before, the tap can only be started
+  // from its onReady callback — outside the tap — and iOS refuses
+  // with-sound playback from there. The Spotlight's frame is always
+  // in the layout (unlike the catalog's hidden video frame), so
+  // load-time creation is safe here — it is how the Spotlight
+  // originally ran.
+  ensureSpotPlayer();
   spotPlayBtn.addEventListener('click', function(){
     if(!spotPlayer){ spotWantPlay = true; ensureSpotPlayer(); return; }
     if(!spotReady){ spotWantPlay = true; return; }
