@@ -19,6 +19,10 @@
   <button id="scseek">SC Seek to end-3s</button>
 </div>
 
+<h2>SoundCloud SET widget (cap test — set page says 9 tracks)</h2>
+<iframe id="scset" width="100%" height="300" scrolling="no" frameborder="no" allow="autoplay"
+  src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/johnnyrockit2ya/sets/rockit2ya-music&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe>
+
 <h2>YouTube playlist roll</h2>
 <div id="ytplayer"></div>
 <div>
@@ -63,6 +67,20 @@ document.getElementById('scseek').addEventListener('click', function(){
   if(!scw) return;
   scw.getDuration(function(d){ log('SC duration=' + d); scw.seekTo(Math.max(0, d - 3000)); });
 });
+
+// ---------- SoundCloud set widget ----------
+function bindSet(){
+  if(typeof SC === 'undefined' || !SC.Widget){ setTimeout(bindSet, 300); return; }
+  var w = SC.Widget(document.getElementById('scset'));
+  w.bind(SC.Widget.Events.READY, function(){
+    w.getSounds(function(sounds){
+      w.getCurrentSound(function(s){
+        log('SC SET READY: sounds=' + sounds.length + ' current=' + (s ? s.title : '(none)'));
+      });
+    });
+  });
+}
+bindSet();
 
 // ---------- YouTube playlist ----------
 var YTIDS = ["Uaj54QCVcac", "5TDLT9oOuoA", "CwzufiZK6iI", "jUGre3e-xPw", "mCTvVw9wxmk", "5ubJMCi3Mww", "j7lqBqfqxKI", "8_L_MTwADY4", "p22LZELh-lU", "Quhb-Hks7tc", "7DhFSbGf458", "8lafGXcc5vM", "vueaGPcq1gQ", "WG9u8BgoV6Y", "o5WSVfdEw3U", "xvrYCX_ots4", "i-t3jr1Y_XY", "UTu1UMhX030", "Rtr1seO1Tcc", "BqyPGjqrf6w", "DnFowFy4fgY", "za9UqODeVCg", "ErlDF2sTjhQ", "oGvsGjOAS2A"];
