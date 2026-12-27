@@ -2267,12 +2267,18 @@
           rollYTReady = true;
           rollYT.loadPlaylist(ROLL_YT_IDS.slice(), 0, 0);
           rollYT.setLoop(true);
-          if(rollYTWant && rollMode === 'videos') rollYT.playVideo();
+          if(rollYTWant && rollMode === 'videos'){ rollYT.unMute(); rollYT.setVolume(100); rollYT.playVideo(); }
           driveSync();
         },
         onStateChange: function(e){
           if(e.data === YT.PlayerState.PLAYING){
             rollYTPlaying = true;
+            // Sound guard: a play command issued outside a tap (the
+            // onReady start, an internal playlist advance) can land
+            // MUTED on iPhone — video moves, no sound (Johnny's
+            // report, Dec 27, 2026). The mode exists to be heard, so
+            // any roll playback that comes up muted gets unmuted.
+            try{ if(rollYT.isMuted()){ rollYT.unMute(); rollYT.setVolume(100); } }catch(err){}
             try{
               var d = rollYT.getVideoData(); if(d && d.title) rollYTTitle = d.title;
               rollYTIndex = rollYT.getPlaylistIndex();
@@ -2294,7 +2300,7 @@
       if(rollSC && rollSCReady) rollSC.play();
     } else {
       rollYTWant = true;
-      if(rollYT && rollYTReady) rollYT.playVideo();
+      if(rollYT && rollYTReady){ rollYT.unMute(); rollYT.setVolume(100); rollYT.playVideo(); }
       else ensureRollYT();
     }
   }
@@ -2311,7 +2317,7 @@
         rollSC.skip(n); rollSCWant = true; rollSC.play();
         setTimeout(rollSCRefresh, 600);
       });
-    } else if(rollYT && rollYTReady){ rollYTWant = true; rollYT.nextVideo(); }
+    } else if(rollYT && rollYTReady){ rollYTWant = true; rollYT.unMute(); rollYT.setVolume(100); rollYT.nextVideo(); }
     driveSync();
   }
   function rollPrev(){
@@ -2322,7 +2328,7 @@
         rollSC.skip(n); rollSCWant = true; rollSC.play();
         setTimeout(rollSCRefresh, 600);
       });
-    } else if(rollYT && rollYTReady){ rollYTWant = true; rollYT.previousVideo(); }
+    } else if(rollYT && rollYTReady){ rollYTWant = true; rollYT.unMute(); rollYT.setVolume(100); rollYT.previousVideo(); }
     driveSync();
   }
   function setRollMode(m){
