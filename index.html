@@ -1691,7 +1691,10 @@
   function renderPlayBtn(){
     playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
   }
-  function setPlaying(p){ playing = p; renderPlayBtn(); }
+  function setPlaying(p){
+    playing = p; renderPlayBtn();
+    if(msOwner === 'queue') msSetState(p);
+  }
 
   // ---------- YouTube (IFrame API) ----------
   // The player is created LAZILY, on the first video request, and only while
@@ -1962,6 +1965,7 @@
     wantPlay = true;
     changeStamp = Date.now();
     np.textContent = item.title;
+    installQueueMS();
     pauseSpotlight();
     if(item.t === 'yt'){
       scFrame.style.display = 'none';
@@ -2144,6 +2148,7 @@
     spotPlayer.loadVideoById(spotList[idx].ref);
     spotPlayer.playVideo();
     spotRefreshStatus();
+    installSpotMS();
     syncUrl(spotList[idx]);
     setTimeout(function(){
       if(spotWantPlay && spotReady && spotPlayer && spotCurrent === idx){
@@ -2190,7 +2195,7 @@
         },
         onStateChange: function(e){
           if(e.data === YT.PlayerState.ENDED) spotAdvance();
-          else if(e.data === YT.PlayerState.PLAYING){ spotPlaying = true; spotRenderBtn(); pauseQueueForSpotlight(); }
+          else if(e.data === YT.PlayerState.PLAYING){ spotPlaying = true; spotRenderBtn(); installSpotMS(); pauseQueueForSpotlight(); }
           else if(e.data === YT.PlayerState.PAUSED){ spotPlaying = false; spotRenderBtn(); }
         },
         onError: function(){ spotAdvance(); }
@@ -2381,14 +2386,117 @@
     driveSync();
   }
 
-  // --- Media Session (lock screen / car / headphones) ---
-  if('mediaSession' in navigator){
+  // --- Media Session (lock screen / CarPlay / headphones) ---
+  // One session, three possible owners: whichever player is making
+  // the sound owns the car and lock-screen controls. Until Dec 27,
+  // 2026 only the Car/Gym rolls registered handlers, so a friend
+  // playing the plain catalog in her car got ±10-second seek buttons
+  // instead of prev/next — the car shows track buttons only when the
+  // page offers nexttrack/previoustrack for the playing session.
+  // Each player claims the session when it starts a track; iOS still
+  // has the final say on which buttons it renders for web playback.
+  var msOwner = 'roll';
+  var msMetaKey = '';
+  function msSetMeta(key, title, artworkSrc){
+    if(!('mediaSession' in navigator)) return;
+    if(key === msMetaKey) return;
+    msMetaKey = key;
     try{
-      navigator.mediaSession.setActionHandler('play', rollPlay);
-      navigator.mediaSession.setActionHandler('pause', rollPause);
-      navigator.mediaSession.setActionHandler('nexttrack', rollNext);
-      navigator.mediaSession.setActionHandler('previoustrack', rollPrev);
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: title,
+        artist: 'Johnny Rockit2ya🚀',
+        album: 'Rockit2ya — Vibe Central',
+        artwork: [{src: artworkSrc, sizes: '500x500', type: 'image/jpeg'}]
+      });
+    }catch(e){ /* metadata is a bonus, never a blocker */ }
+  }
+  function msSetState(isPlaying){
+    if(!('mediaSession' in navigator)) return;
+    try{ navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; }catch(e){}
+  }
+  function msInstall(handlers){
+    msMetaKey = '';
+    if(!('mediaSession' in navigator)) return;
+    try{
+      navigator.mediaSession.setActionHandler('play', handlers.play);
+      navigator.mediaSession.setActionHandler('pause', handlers.pause);
+      navigator.mediaSession.setActionHandler('nexttrack', handlers.next);
+      navigator.mediaSession.setActionHandler('previoustrack', handlers.prev);
     }catch(e){ /* older browser — on-screen controls still work */ }
+  }
+  function installRollMS(){
+    msOwner = 'roll';
+    rollMetaTitle = ''; // force the next driveSync to re-assert roll metadata
+    msInstall({play: rollPlay, pause: rollPause, next: rollNext, prev: rollPrev});
+  }
+  installRollMS();
+  function queuePlayOnly(){
+    if(!active){ startAt(0, false); return; }
+    if(playing) return;
+    var item = QUEUE[current];
+    wantPlay = true;
+    if(item.t === 'yt'){ if(ytPlayer && ytReady) ytPlayer.playVideo(); }
+    else if(scWidget && scReady) scWidget.play();
+    setPlaying(true);
+  }
+  function queuePauseOnly(){
+    if(!active || !playing) return;
+    var item = QUEUE[current];
+    wantPlay = false;
+    if(item.t === 'yt'){ if(ytPlayer && ytReady) ytPlayer.pauseVideo(); }
+    else if(scWidget && scReady) scWidget.pause();
+    setPlaying(false);
+  }
+  function queueNextAction(){
+    if(!active){ startAt(0, false); return; }
+    pos = (pos + 1) % order.length;
+    playItem(order[pos], false);
+  }
+  function queuePrevAction(){
+    if(!active){ startAt(0, false); return; }
+    pos = (pos - 1 + order.length) % order.length;
+    playItem(order[pos], false);
+  }
+  function installQueueMS(){
+    msOwner = 'queue';
+    msInstall({play: queuePlayOnly, pause: queuePauseOnly, next: queueNextAction, prev: queuePrevAction});
+    if(current >= 0){
+      var item = QUEUE[current];
+      var art = 'hero-banner.jpg';
+      var card = cards[item.row];
+      if(card){ var im = card.querySelector('img'); if(im && im.src) art = im.src; }
+      msSetMeta('q' + current, item.title, art);
+    }
+    msSetState(wantPlay);
+  }
+  function spotPlayOnly(){
+    spotWantPlay = true;
+    if(spotPlayer && spotReady){
+      if(!spotSound){ spotSound = true; spotPlayer.unMute(); spotPlayer.setVolume(100); spotRenderBtn(); }
+      spotPlayer.playVideo();
+    } else if(!spotPlayer) ensureSpotPlayer();
+  }
+  function spotPauseOnly(){
+    spotWantPlay = false;
+    if(spotPlayer && spotReady) spotPlayer.pauseVideo();
+  }
+  function spotNextAction(){
+    if(spotPlayer && spotReady){ spotWantPlay = true; spotAdvance(); }
+  }
+  function spotPrevAction(){
+    if(!spotPlayer || !spotReady) return;
+    spotWantPlay = true;
+    spotPos = (spotPos - 1 + spotOrder.length) % spotOrder.length;
+    loadSpot(spotOrder[spotPos]);
+  }
+  function installSpotMS(){
+    msOwner = 'spot';
+    msInstall({play: spotPlayOnly, pause: spotPauseOnly, next: spotNextAction, prev: spotPrevAction});
+    if(spotCurrent >= 0){
+      var it = spotList[spotCurrent];
+      msSetMeta('s' + it.ref, it.title, 'https://i.ytimg.com/vi/' + it.ref + '/hqdefault.jpg');
+    }
+    msSetState(spotPlaying);
   }
   var rollMetaTitle = '';
   function rollSetMeta(t){
@@ -2466,6 +2574,7 @@
   function openDrive(){
     driveEl.classList.add('open');
     document.body.classList.add('drive-open');
+    installRollMS();
     // The rolls own the mode now: quiet the page players so nothing
     // talks over the roll.
     if(active && playing) toggleQueuePlay();
