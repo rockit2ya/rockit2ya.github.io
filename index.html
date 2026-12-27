@@ -1675,6 +1675,7 @@
   var changeStamp = 0;         // when the current item was loaded
   var scPlayedThisLoad = false; // SC PLAY event seen for the current load
   var playedThisLoad = false;   // either player genuinely played this load (PLAY/PLAYING event, not intent)
+  var pausedPosMs = 0;          // playback position captured when the current load paused
 
   // ---------- status / highlight ----------
   function refreshStatus(){
@@ -1690,7 +1691,7 @@
   function renderPlayBtn(){
     if(!active) playBtn.textContent = '▶ Play the Full Catalog';
     else if(playing) playBtn.textContent = '⏸ Pause';
-    else playBtn.textContent = playedThisLoad ? '▶ Resume' : '▶ Play';
+    else playBtn.textContent = (playedThisLoad && pausedPosMs > 1500) ? '▶ Resume' : '▶ Play';
   }
   function setPlaying(p){ playing = p; renderPlayBtn(); }
 
@@ -1760,7 +1761,7 @@
         onStateChange: function(e){
           if(e.data === YT.PlayerState.ENDED) advance();
           else if(e.data === YT.PlayerState.PLAYING){ clearYTWatchdog(); playedThisLoad = true; setPlaying(true); }
-          else if(e.data === YT.PlayerState.PAUSED) setPlaying(false);
+          else if(e.data === YT.PlayerState.PAUSED){ try { pausedPosMs = ytPlayer.getCurrentTime() * 1000; } catch(e){} setPlaying(false); }
         },
         onError: function(){ clearYTWatchdog(); skip(); }
       }
@@ -1782,7 +1783,7 @@
       // A PAUSE before any PLAY for this load usually means the browser
       // blocked autoplay; the enforce checks below retry and then set the
       // button honestly. A PAUSE after PLAY is a real user pause.
-      if(scPlayedThisLoad){ wantPlay = false; setPlaying(false); }
+      if(scPlayedThisLoad){ wantPlay = false; setPlaying(false); scWidget.getPosition(function(p){ pausedPosMs = p; renderPlayBtn(); }); }
     });
   }
   bindSC();
@@ -1791,7 +1792,7 @@
   // some browsers (notably iOS Safari) load the track but quietly refuse
   // to start it. The checks re-issue play() while the load is fresh; if
   // the track still has not started after a few seconds, the main button
-  // flips to Resume so one tap continues — the most the embed allows.
+  // settles on Play so one tap continues — the most the embed allows.
   function scLoad(url){
     scPlayedThisLoad = false;
     var opts = {auto_play:true, hide_related:true, show_comments:false, show_user:true, show_reposts:false, show_teaser:false, visual:true, color:'ff2ea6',
@@ -1811,6 +1812,13 @@
       if(!wantPlay || scPlayedThisLoad) return;
       scWidget.isPaused(function(p){ if(p) setPlaying(false); });
     }, 3400);
+    // Dead-man's switch: if the widget bridge never answers isPaused (seen
+    // in some in-app browsers), the optimistic Pause label would stick
+    // forever over a silent 0:00. No PLAY event within ~4.6 s of a fresh
+    // load means nothing is playing, whatever the bridge says.
+    setTimeout(function(){
+      if(wantPlay && !scPlayedThisLoad && playing) setPlaying(false);
+    }, 4600);
   }
 
   // ---------- queue core ----------
@@ -1945,6 +1953,7 @@
     current = qi;
     active = true;
     playedThisLoad = false;
+    pausedPosMs = 0;
     wantPlay = true;
     changeStamp = Date.now();
     np.textContent = item.title;
