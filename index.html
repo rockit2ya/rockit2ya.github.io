@@ -306,7 +306,7 @@
       </div>
       <p class="meta" id="qstatus">135 songs, mixes and videos — one press and it all plays right here, no clicking away.</p>
       <div class="frame" id="ytframe" style="display:none"><div id="ytplayer"></div><button type="button" class="frameshield" id="ytshield" aria-label="Play or pause the current track"></button></div>
-      <div class="frame sc" id="scframe" style="display:none"><iframe id="scplayer" scrolling="no" frameborder="no" allow="autoplay" title="SoundCloud player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fjohnnyrockit2ya%2Fwake-up-rockit2ya-mix&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe><button type="button" class="frameshield" id="scshield" aria-label="Play or pause the current track"></button></div>
+      <div class="frame sc" id="scframe"><iframe id="scplayer" scrolling="no" frameborder="no" allow="autoplay" title="SoundCloud player" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fjohnnyrockit2ya%2Fwake-up-rockit2ya-mix&color=%23ff2ea6&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=true"></iframe><button type="button" class="frameshield" id="scshield" aria-label="Play or pause the current track"></button></div>
     </div>
   </section>
 
@@ -1776,6 +1776,11 @@
     if(typeof SC === 'undefined' || !SC.Widget){ setTimeout(bindSC, 300); return; }
     // The iframe's own src cues the first catalog track at page load
     // (auto_play=false), so the widget already holds it before any tap.
+    // #scframe must stay VISIBLE from load for that cue to be real: a
+    // player sitting in a display:none frame never truly initializes —
+    // it claims "playing" while its stream sits dead at 0:00 (proven on
+    // Johnny's iPhone, Dec 28, 2026). Never re-hide it at load; playItem
+    // hides it only while a video is on stage.
     try {
       var sm = /[?&]url=([^&]+)/.exec(scIframe.src || '');
       if(sm) scLoadedUrl = decodeURIComponent(sm[1]);
