@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Catalog auto-refresh for rockit2ya.com.
 
-Keeps the site's catalog in sync with Johnny's SoundCloud profile:
-new tracks are added (newest first), counts are updated, and tracks
-that vanish from SoundCloud are FLAGGED in the run summary, never
-auto-deleted. YouTube rows are managed by hand (the public channel
-listing hides unlisted videos and includes previews that are not
-catalog releases), so this script never touches them.
+Keeps the site's catalog in sync with Johnny's SoundCloud profile and
+YouTube channel:
+- New SoundCloud tracks are added (newest first) and counts updated.
+  Tracks that vanish from SoundCloud are FLAGGED in the run summary,
+  never auto-deleted.
+- New YouTube videos whose cleaned title exactly matches a SoundCloud
+  row that has no video yet are merged into that row as its VIDEO
+  badge. Other new videos are appended as video-only rows, except
+  previews/teasers/trailers, which are skipped and flagged. YouTube
+  removals are never inferred (the public channel listing hides
+  unlisted videos, so absence proves nothing).
 
 State lives in tools/catalog.json: one entry per catalog row, in row
 order, holding the row's exact card HTML and its queue entries.
@@ -61,6 +66,23 @@ def fetch_sc_track(url):
         "artwork": art,
     }
 
+YT_VIDEOS_URL = "https://www.youtube.com/@johnnyrockit2ya/videos"
+
+def fetch_yt_listing():
+    data = ytdlp_json(["--flat-playlist", "-J", YT_VIDEOS_URL])
+    entries = data.get("entries") or []
+    return [{"id": e["id"], "title": (e.get("title") or "").strip()}
+            for e in entries if e.get("id")]
+
+def fetch_yt_video(vid):
+    d = ytdlp_json(["-J", "https://www.youtube.com/watch?v=" + vid])
+    return {
+        "id": vid,
+        "title": (d.get("title") or "").strip(),
+        "duration_s": int(d.get("duration") or 0),
+        "views": int(d.get("view_count") or 0),
+    }
+
 # ---------------------------------------------------------------- format
 
 def fmt_duration(s):
@@ -93,6 +115,109 @@ def render_sc_card(track):
         '</article>'
     ) % (u, esc_js(t), esc_attr(t), track["artwork"], esc_attr(t),
          u, esc_js(t), esc_text(t), meta, u, esc_js(t), esc_attr(t))
+
+SKIP_RE = re.compile(r"\b(preview|teaser|trailer)\b", re.I)
+
+def clean_yt_title(t):
+    """Strip channel/branding suffixes so a video title can be compared
+    with the catalog's song titles."""
+    t = t.split(" | ")[0]
+    for pat in (r"\s*[-–—]\s*Official Music Video$", r"\s*\(Official Music Video\)$",
+                r"\s*[-–—]\s*Official Video$", r"\s*\(Official Video\)$",
+                r"\s*[-–—]\s*Music Video$"):
+        t = re.sub(pat, "", t, flags=re.I)
+    return t.strip()
+
+def norm(t):
+    return re.sub(r"\s+", " ", t.lower()).strip()
+
+def parse_sc_card(card_html):
+    art = re.search(r'<img src="(https://i1\.sndcdn\.com/[^"]+)"', card_html)
+    meta = re.search(r'<p class="meta">([0-9:]+) · ([\d,]+) plays', card_html)
+    if not art or not meta:
+        return None
+    return {"artwork": art.group(1), "dur_str": meta.group(1),
+            "plays": int(meta.group(2).replace(",", ""))}
+
+def render_merged_card(sc, yt):
+    t = sc["title"]
+    meta = "%s · %d plays · video %s · %d views" % (
+        sc["dur_str"], sc["plays"], fmt_duration(yt["duration_s"]), yt["views"])
+    return (
+        '<article class="card">\n'
+        '  <button class="art" onclick="playYT(\'%s\',\'%s\')" aria-label="Play %s">\n'
+        '    <img src="%s" alt="%s artwork" loading="lazy" width="500" height="500">\n'
+        '    <span class="playbtn">▶</span>\n'
+        '  </button>\n'
+        '  <h3><a href="#" onclick="playYT(\'%s\',\'%s\'); return false;">%s</a></h3>\n'
+        '  <p class="meta">%s</p>\n'
+        '  <div class="badges"><button type="button" class="badge audio" onclick="playSC(\'%s\',\'%s\')" aria-label="Play audio of %s">▶ AUDIO</button>'
+        '<button type="button" class="badge video" onclick="playYT(\'%s\',\'%s\')" aria-label="Play video of %s">▶ VIDEO</button></div>\n'
+        '</article>'
+    ) % (yt["id"], esc_js(t), esc_attr(t), sc["artwork"], esc_attr(t),
+         yt["id"], esc_js(t), esc_text(t), meta,
+         sc["url"], esc_js(t), esc_attr(t), yt["id"], esc_js(t), esc_attr(t))
+
+def render_yt_card(v):
+    t = v["title"]
+    meta = "%s · %d views" % (fmt_duration(v["duration_s"]), v["views"])
+    img = "https://i.ytimg.com/vi/%s/hqdefault.jpg" % v["id"]
+    return (
+        '<article class="card">\n'
+        '  <button class="art wide" onclick="playYT(\'%s\',\'%s\')" aria-label="Play %s">\n'
+        '    <img src="%s" alt="%s artwork" loading="lazy" width="500" height="500">\n'
+        '    <span class="playbtn">▶</span>\n'
+        '  </button>\n'
+        '  <h3><a href="#" onclick="playYT(\'%s\',\'%s\'); return false;">%s</a></h3>\n'
+        '  <p class="meta">%s</p>\n'
+        '  <div class="badges"><button type="button" class="badge video" onclick="playYT(\'%s\',\'%s\')" aria-label="Play video of %s">▶ VIDEO</button></div>\n'
+        '</article>'
+    ) % (v["id"], esc_js(t), esc_attr(t), img, esc_attr(t),
+         v["id"], esc_js(t), esc_text(t), meta, v["id"], esc_js(t), esc_attr(t))
+
+def sync_youtube(rows, notes):
+    """Merge/append new YouTube videos per the standing rules.
+    Returns True if rows changed."""
+    known = {e["ref"] for r in rows for e in r["queue"] if e["t"] == "yt"}
+    listing = fetch_yt_listing()
+    changed = False
+    for item in listing:
+        vid, raw_title = item["id"], item["title"]
+        if vid in known:
+            continue
+        if SKIP_RE.search(raw_title):
+            notes.append("skipped YouTube (preview/teaser/trailer): %s (%s)" % (raw_title, vid))
+            continue
+        cleaned = norm(clean_yt_title(raw_title))
+        target = None
+        for r in rows:
+            sc_e = next((e for e in r["queue"] if e["t"] == "sc"), None)
+            has_yt = any(e["t"] == "yt" for e in r["queue"])
+            if sc_e and not has_yt and norm(sc_e["title"]) == cleaned:
+                target = (r, sc_e)
+                break
+        v = fetch_yt_video(vid)
+        if target:
+            r, sc_e = target
+            parsed = parse_sc_card(r["card_html"])
+            if parsed is None:
+                notes.append("WARNING could not parse card for merge, video left unmerged: %s -> %s"
+                             % (raw_title, sc_e["title"]))
+                continue
+            sc = {"url": sc_e["ref"], "title": sc_e["title"],
+                  "artwork": parsed["artwork"], "dur_str": parsed["dur_str"],
+                  "plays": parsed["plays"]}
+            r["card_html"] = render_merged_card(sc, v)
+            pos = r["queue"].index(sc_e) + 1
+            r["queue"].insert(pos, {"t": "yt", "ref": vid, "title": sc_e["title"], "row": 0})
+            notes.append("merged YouTube video into row '%s': %s" % (sc_e["title"], raw_title))
+        else:
+            rows.append({"card_html": render_yt_card(v),
+                         "queue": [{"t": "yt", "ref": vid, "title": v["title"], "row": 0}]})
+            notes.append("added YouTube video row: %s (%s)" % (v["title"], vid))
+        known.add(vid)
+        changed = True
+    return changed
 
 # ---------------------------------------------------------------- regions
 
@@ -202,8 +327,13 @@ def sync():
     if missing:
         for u in sorted(missing):
             notes.append("WARNING flagged, kept on site (no longer on SoundCloud listing): %s" % u)
+    changed = False
     if new_rows:
         rows = new_rows + rows
+        changed = True
+    if sync_youtube(rows, notes):
+        changed = True
+    if changed:
         save_catalog(rows)
         out = rebuild(html, rows)
         with open(INDEX, "w", encoding="utf-8") as f:
