@@ -1803,13 +1803,21 @@
     });
     scWidget.bind(SC.Widget.Events.PLAY_PROGRESS, function(e){
       // The one signal that cannot lie: the position actually moved.
-      if(e && e.currentPosition > 500){ scProgressSeen = true; if(wantPlay && !playing) setPlaying(true); }
+      // It outranks every announcement: if the position is advancing,
+      // the track IS playing, so heal wantPlay and the label from it —
+      // a transition PAUSE during a track change used to clear wantPlay
+      // and strand the button on Play over a playing track, after which
+      // the main button could not pause at all (desktop run, Dec 28, 2026).
+      if(e && e.currentPosition > 500){ scProgressSeen = true; wantPlay = true; if(!playing) setPlaying(true); }
     });
     scWidget.bind(SC.Widget.Events.PAUSE, function(){
-      // A PAUSE before any PLAY for this load usually means the browser
-      // blocked autoplay; the enforce checks below retry and then set the
-      // button honestly. A PAUSE after PLAY is a real user pause.
-      if(scPlayedThisLoad){ wantPlay = false; setPlaying(false); }
+      // Honor a pause only after this load has shown real progress.
+      // Before that, a PAUSE is transition noise (the widget buffering
+      // a track change) or an autoplay refusal; honoring it cleared
+      // wantPlay and stranded the label (see PLAY_PROGRESS above). If
+      // nothing ever plays, the progress watchdog settles the button
+      // honestly on Play.
+      if(scProgressSeen){ wantPlay = false; setPlaying(false); }
     });
   }
   bindSC();
