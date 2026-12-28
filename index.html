@@ -1803,12 +1803,14 @@
     });
     scWidget.bind(SC.Widget.Events.PLAY_PROGRESS, function(e){
       // The one signal that cannot lie: the position actually moved.
-      // It outranks every announcement: if the position is advancing,
-      // the track IS playing, so heal wantPlay and the label from it —
-      // a transition PAUSE during a track change used to clear wantPlay
-      // and strand the button on Play over a playing track, after which
-      // the main button could not pause at all (desktop run, Dec 28, 2026).
-      if(e && e.currentPosition > 500){ scProgressSeen = true; wantPlay = true; if(!playing) setPlaying(true); }
+      // It confirms the label while the page wants playback — but it
+      // must not resurrect one: a progress event generated just before
+      // a deliberate pause can land just after it, and an ungated heal
+      // flipped the button back to Pause over a paused track, lagging
+      // the label one click behind from then on (desktop run,
+      // Dec 28, 2026). Gated on wantPlay, progress still settles every
+      // start; the PAUSE gate below handles the transition noise.
+      if(e && e.currentPosition > 500){ scProgressSeen = true; if(wantPlay && !playing) setPlaying(true); }
     });
     scWidget.bind(SC.Widget.Events.PAUSE, function(){
       // Honor a pause only after this load has shown real progress.
