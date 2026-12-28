@@ -1,14 +1,15 @@
 name: Catalog refresh
 
-# Keeps rockit2ya.com in sync with Johnny's SoundCloud profile.
-# Runs tools/refresh_catalog.py: new tracks are added newest-first,
-# counts are updated, vanished tracks are flagged in the summary but
-# never auto-deleted. YouTube rows are managed by hand (the public
-# channel listing hides unlisted videos), so this only syncs SoundCloud.
+# Keeps rockit2ya.com in sync with Johnny's SoundCloud profile and
+# YouTube channel. Runs tools/refresh_catalog.py: new SoundCloud tracks
+# are added newest-first and counts updated; vanished tracks are flagged
+# in the summary, never auto-deleted. New YouTube videos merge into a
+# matching song row by exact cleaned title, otherwise append as
+# video-only rows; previews/teasers/trailers are skipped and flagged.
 
 on:
   schedule:
-    - cron: "17 11,23 * * *"   # ~6:17 AM and ~6:17 PM Eastern
+    - cron: "17 11,23 * * *"  # ~6:17 AM and ~6:17 PM Eastern
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,7 @@ jobs:
           python-version: "3.12"
       - name: Install yt-dlp
         run: pip install -U yt-dlp
-      - name: Sync catalog from SoundCloud
+      - name: Sync catalog from SoundCloud and YouTube
         run: |
           python tools/refresh_catalog.py --sync
           echo "### Catalog refresh" >> "$GITHUB_STEP_SUMMARY"
