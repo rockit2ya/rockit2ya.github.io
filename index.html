@@ -1675,6 +1675,8 @@
   var changeStamp = 0;         // when the current item was loaded
   var scPlayedThisLoad = false; // SC PLAY event seen for the current load
   var scProgressSeen = false;   // SC PLAY_PROGRESS past 0.5 s for the current load (proof of real playback)
+  var scLastPos = 0;            // last PLAY_PROGRESS position (ms) for the current load
+  var scPosAtPause = 0;         // scLastPos captured when playback was last marked paused
 
 
   // ---------- status / highlight ----------
@@ -1803,14 +1805,22 @@
     });
     scWidget.bind(SC.Widget.Events.PLAY_PROGRESS, function(e){
       // The one signal that cannot lie: the position actually moved.
-      // It confirms the label while the page wants playback — but it
-      // must not resurrect one: a progress event generated just before
-      // a deliberate pause can land just after it, and an ungated heal
-      // flipped the button back to Pause over a paused track, lagging
-      // the label one click behind from then on (desktop run,
-      // Dec 28, 2026). Gated on wantPlay, progress still settles every
-      // start; the PAUSE gate below handles the transition noise.
-      if(e && e.currentPosition > 500){ scProgressSeen = true; if(wantPlay && !playing) setPlaying(true); }
+      if(!e || typeof e.currentPosition !== 'number') return;
+      if(e.currentPosition > scLastPos) scLastPos = e.currentPosition;
+      if(e.currentPosition <= 500) return;
+      scProgressSeen = true;
+      if(wantPlay){ if(!playing) setPlaying(true); return; }
+      // The page believes this is paused. A progress event at or below
+      // the position where the pause landed is a trailing echo of
+      // playback that already stopped — ignore it. A position well
+      // past the pause point means the widget is playing again on its
+      // own (it resumed after buffering, past a pause announcement the
+      // page honored): heal wantPlay and the label from the ground
+      // truth. Both directions were observed Dec 28, 2026: an ungated
+      // heal lagged the label one click behind a deliberate pause,
+      // while a wantPlay-gated one could not repair the desync a
+      // track change left behind. Position is what tells them apart.
+      if(e.currentPosition > scPosAtPause + 400){ wantPlay = true; setPlaying(true); }
     });
     scWidget.bind(SC.Widget.Events.PAUSE, function(){
       // Honor a pause only after this load has shown real progress.
@@ -1819,7 +1829,7 @@
       // wantPlay and stranded the label (see PLAY_PROGRESS above). If
       // nothing ever plays, the progress watchdog settles the button
       // honestly on Play.
-      if(scProgressSeen){ wantPlay = false; setPlaying(false); }
+      if(scProgressSeen){ scPosAtPause = scLastPos; wantPlay = false; setPlaying(false); }
     });
   }
   bindSC();
@@ -1832,6 +1842,8 @@
   function scLoad(url){
     scPlayedThisLoad = false;
     scProgressSeen = false;
+    scLastPos = 0;
+    scPosAtPause = 0;
     var opts = {auto_play:true, hide_related:true, show_comments:false, show_user:true, show_reposts:false, show_teaser:false, visual:true, color:'ff2ea6',
       callback:function(){ if(wantPlay) scWidget.play(); }};
     scWidget.load(url, opts);
@@ -1852,6 +1864,8 @@
   function scPlayCued(){
     scPlayedThisLoad = false;
     scProgressSeen = false;
+    scLastPos = 0;
+    scPosAtPause = 0;
     try { scWidget.seekTo(0); } catch(e) {}
     scWidget.play();
     scheduleSCChecks();
@@ -2092,7 +2106,7 @@
     if(playing){
       wantPlay = false;
       if(item.t === 'yt'){ if(ytPlayer && ytReady) ytPlayer.pauseVideo(); }
-      else if(scWidget && scReady) scWidget.pause();
+      else if(scWidget && scReady){ scPosAtPause = scLastPos; scWidget.pause(); }
       setPlaying(false);
     } else {
       wantPlay = true;
