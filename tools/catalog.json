@@ -1,5 +1,16 @@
 [
  {
+  "card_html": "<article class=\"card\">\n  <button class=\"art\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove','Fond of You (Electric Groove)')\" aria-label=\"Play Fond of You (Electric Groove)\">\n    <img src=\"https://i1.sndcdn.com/artworks-z3wnzVmbzyzJ7BQF-4BNYJw-t500x500.jpg\" alt=\"Fond of You (Electric Groove) artwork\" loading=\"lazy\" width=\"500\" height=\"500\">\n    <span class=\"playbtn\">▶</span>\n  </button>\n  <h3><a href=\"#\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove','Fond of You (Electric Groove)'); return false;\">Fond of You (Electric Groove)</a></h3>\n  <p class=\"meta\">5:26 · 0 plays</p>\n  <div class=\"badges\"><button type=\"button\" class=\"badge audio\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove','Fond of You (Electric Groove)')\" aria-label=\"Play audio of Fond of You (Electric Groove)\">▶ AUDIO</button></div>\n</article>",
+  "queue": [
+   {
+    "t": "sc",
+    "ref": "https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove",
+    "title": "Fond of You (Electric Groove)",
+    "row": 0
+   }
+  ]
+ },
+ {
   "card_html": "<article class=\"card\">\n  <button class=\"art\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_fond-of-you_hd-wav','Fond of You')\" aria-label=\"Play Fond of You\">\n    <img src=\"https://i1.sndcdn.com/artworks-HQrCGyptlns2Wq5D-udLxgQ-t500x500.jpg\" alt=\"Fond of You artwork\" loading=\"lazy\" width=\"500\" height=\"500\">\n    <span class=\"playbtn\">▶</span>\n  </button>\n  <h3><a href=\"#\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_fond-of-you_hd-wav','Fond of You'); return false;\">Fond of You</a></h3>\n  <p class=\"meta\">5:30 · 0 plays</p>\n  <div class=\"badges\"><button type=\"button\" class=\"badge audio\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/rockit2ya_fond-of-you_hd-wav','Fond of You')\" aria-label=\"Play audio of Fond of You\">▶ AUDIO</button></div>\n</article>",
   "queue": [
    {
