@@ -1,5 +1,16 @@
 [
  {
+  "card_html": "<article class=\"card\">\n  <button class=\"art\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-soulful-house','Fond of You (Soulful House)')\" aria-label=\"Play Fond of You (Soulful House)\">\n    <img src=\"https://i1.sndcdn.com/artworks-nRUaWqOzgNpQnDvS-yaFAIg-t500x500.jpg\" alt=\"Fond of You (Soulful House) artwork\" loading=\"lazy\" width=\"500\" height=\"500\">\n    <span class=\"playbtn\">▶</span>\n  </button>\n  <h3><a href=\"#\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-soulful-house','Fond of You (Soulful House)'); return false;\">Fond of You (Soulful House)</a></h3>\n  <p class=\"meta\">4:01 · 0 plays</p>\n  <div class=\"badges\"><button type=\"button\" class=\"badge audio\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-soulful-house','Fond of You (Soulful House)')\" aria-label=\"Play audio of Fond of You (Soulful House)\">▶ AUDIO</button></div>\n</article>",
+  "queue": [
+   {
+    "t": "sc",
+    "ref": "https://soundcloud.com/johnnyrockit2ya/fond-of-you-soulful-house",
+    "title": "Fond of You (Soulful House)",
+    "row": 0
+   }
+  ]
+ },
+ {
   "card_html": "<article class=\"card\">\n  <button class=\"art\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove','Fond of You (Electric Groove)')\" aria-label=\"Play Fond of You (Electric Groove)\">\n    <img src=\"https://i1.sndcdn.com/artworks-z3wnzVmbzyzJ7BQF-4BNYJw-t500x500.jpg\" alt=\"Fond of You (Electric Groove) artwork\" loading=\"lazy\" width=\"500\" height=\"500\">\n    <span class=\"playbtn\">▶</span>\n  </button>\n  <h3><a href=\"#\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove','Fond of You (Electric Groove)'); return false;\">Fond of You (Electric Groove)</a></h3>\n  <p class=\"meta\">5:26 · 0 plays</p>\n  <div class=\"badges\"><button type=\"button\" class=\"badge audio\" onclick=\"playSC('https://soundcloud.com/johnnyrockit2ya/fond-of-you-electric-groove','Fond of You (Electric Groove)')\" aria-label=\"Play audio of Fond of You (Electric Groove)\">▶ AUDIO</button></div>\n</article>",
   "queue": [
    {
