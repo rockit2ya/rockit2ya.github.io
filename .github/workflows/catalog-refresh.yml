@@ -1,0 +1,52 @@
+name: Catalog refresh
+
+# Keeps rockit2ya.com in sync with Johnny's SoundCloud profile.
+# Runs tools/refresh_catalog.py: new tracks are added newest-first,
+# counts are updated, vanished tracks are flagged in the summary but
+# never auto-deleted. YouTube rows are managed by hand (the public
+# channel listing hides unlisted videos), so this only syncs SoundCloud.
+
+on:
+  schedule:
+    - cron: "17 11,23 * * *"   # ~6:17 AM and ~6:17 PM Eastern
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install yt-dlp
+        run: pip install -U yt-dlp
+      - name: Sync catalog from SoundCloud
+        run: |
+          python tools/refresh_catalog.py --sync
+          echo "### Catalog refresh" >> "$GITHUB_STEP_SUMMARY"
+          cat refresh-summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit if the catalog changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html tools/catalog.json
+          if git diff --cached --quiet; then
+            echo "Catalog already up to date."
+            exit 0
+          fi
+          MSG="Catalog refresh: $(head -n 1 refresh-summary.txt)"
+          git commit -m "$MSG"
+          for i in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase
+            sleep 5
+          done
+          exit 1
