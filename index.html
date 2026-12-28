@@ -1771,8 +1771,15 @@
 
   // ---------- SoundCloud (Widget API) ----------
   var scWidget = null, scReady = false, pendingSC = null;
+  var scLoadedUrl = null;      // track the widget currently holds
   function bindSC(){
     if(typeof SC === 'undefined' || !SC.Widget){ setTimeout(bindSC, 300); return; }
+    // The iframe's own src cues the first catalog track at page load
+    // (auto_play=false), so the widget already holds it before any tap.
+    try {
+      var sm = /[?&]url=([^&]+)/.exec(scIframe.src || '');
+      if(sm) scLoadedUrl = decodeURIComponent(sm[1]);
+    } catch(e) {}
     scWidget = SC.Widget(scIframe);
     scWidget.bind(SC.Widget.Events.READY, function(){
       scReady = true;
@@ -1813,6 +1820,25 @@
     var opts = {auto_play:true, hide_related:true, show_comments:false, show_user:true, show_reposts:false, show_teaser:false, visual:true, color:'ff2ea6',
       callback:function(){ if(wantPlay) scWidget.play(); }};
     scWidget.load(url, opts);
+    scLoadedUrl = url;
+    scheduleSCChecks();
+  }
+  // The widget already holds this track (cued by its iframe src at page
+  // load, or by an earlier load): skip the reload and play right here,
+  // synchronously, so the play() lands inside the tap's own call stack —
+  // the only kind iOS honors. Reloading a cued track (the old first-tap
+  // path) pushed the play attempt into the load callback, outside the
+  // gesture; iOS held it, the enforcement retries are timers (also
+  // outside the gesture, and disarmed once the widget announces a
+  // warm-up PLAY), and the first click died over silence. The second
+  // click found the track loaded and its play() worked — the bug Johnny
+  // reported Dec 28, 2026. This mirrors the Spotlight recipe: the player
+  // is cued before the tap arrives, the tap only calls play.
+  function scPlayCued(){
+    scPlayedThisLoad = false;
+    scProgressSeen = false;
+    try { scWidget.seekTo(0); } catch(e) {}
+    scWidget.play();
     scheduleSCChecks();
   }
   function scheduleSCChecks(){
@@ -2008,7 +2034,10 @@
       pendingYT = null;
       clearYTWatchdog();
       if(ytPlayer && ytReady) ytPlayer.stopVideo();
-      if(scWidget && scReady) scLoad(item.ref);
+      if(scWidget && scReady){
+        if(scLoadedUrl === item.ref) scPlayCued();
+        else scLoad(item.ref);
+      }
       else pendingSC = item.ref;
     }
     setPlaying(true); // autoplay intent; PLAYING/PLAY events confirm, PAUSE corrects
