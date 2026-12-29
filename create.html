@@ -378,6 +378,30 @@ function sendRequest(){
       return;
     }
     var id = r.body.id || '';
+    // Intake email: the fan's own browser notifies Johnny's inbox via
+    // FormSubmit. (The studio server's relay is refused by FormSubmit's
+    // bot protection — a real browser is not.) Fire-and-forget: the
+    // request above is already saved in the studio queue either way,
+    // and a blocked email never blocks the fan.
+    try {
+      fetch('https://formsubmit.co/ajax/1ff90dfe376212ee1da38ec7473c4753', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: '[Fan Studio] Video Request #' + id,
+          _template: 'table',
+          request_id: id,
+          fan_name: f.name,
+          fan_email: f.email,
+          song: (state.song && (state.song.title || state.song.id)) || '',
+          note: $('fannote').value.replace(/\s+/g, ' ').trim() || '(no note)',
+          submitted_at: new Date().toISOString(),
+          status_page: 'https://rockit2ya.com/create.html?request=' + id,
+          message: 'New Fan Studio video request #' + id + ' from ' + f.name + ' <' + f.email + '> — approve or deny it in the Fan Studio admin queue.'
+        }),
+        keepalive: true
+      }).catch(function(){ /* best-effort; the queue is the record */ });
+    } catch(e){ /* never block the fan */ }
     $('reqid').textContent = id || '(watch your email)';
     $('reqemailecho').textContent = f.email;
     $('reqresult').classList.add('on');
