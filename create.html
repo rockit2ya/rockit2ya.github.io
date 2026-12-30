@@ -162,6 +162,7 @@
     <div style="height:14px"></div>
     <button class="buildbtn" id="chkbtn" type="button">🔎 Check my request</button>
     <p class="status" id="chkstatus" role="status"></p>
+    <div id="myvideos" style="display:none"></div>
     <div id="codebox" style="display:none">
       <div class="fieldrow">
         <label class="fld"><span>Creation code — from Johnny's email</span><input type="text" id="chkcode" placeholder="e.g. ab3d-9k2m" maxlength="12" autocomplete="off"></label>
@@ -423,6 +424,23 @@ $('reqbtn').addEventListener('click', sendRequest);
 
 /* ---------- Gate: check a request, unlock the studio ---------- */
 function setChk(html){ $('chkstatus').innerHTML = html; }
+/* The fan's creations gallery: every video built under the request
+   being checked (one for a normal code, many for a creator pass).
+   Fan videos are kept permanently. */
+function renderMyVideos(b){
+  var box = $('myvideos');
+  var videos = (b && b.videos) || [];
+  if(!videos.length){ box.innerHTML = ''; box.style.display = 'none'; return; }
+  var rows = videos.map(function(v){
+    var when = '';
+    if(v.createdAt){ var d = new Date(v.createdAt); if(!isNaN(d.getTime())) when = d.toLocaleDateString(); }
+    var st = v.status === 'done' ? '✅ Ready' : (v.status === 'failed' ? '⚠️ Build failed' : '⏳ Building…');
+    var dl = v.downloadUrl ? ' · <a href="' + esc(API_BASE + v.downloadUrl) + '">⬇ Download</a>' : '';
+    return '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.08)">🎬 <b>' + esc(v.title || 'Your video') + '</b> · ' + esc(when) + ' · ' + st + dl + '</div>';
+  }).join('');
+  box.innerHTML = '<div style="margin-top:10px">🎞️ <b>Your videos from this ' + (b.pass ? 'creator pass' : 'request') + '</b> — they stay here permanently:</div>' + rows;
+  box.style.display = 'block';
+}
 function songById(id){
   for(var i = 0; i < SONGS.length; i++){ if(SONGS[i].id === id) return SONGS[i]; }
   return null;
@@ -454,6 +472,7 @@ function checkRequest(){
     }
     var b = r.body;
     try { localStorage.setItem('fsRequest', JSON.stringify({ id: b.id, email: email, name: b.name || '' })); } catch(e){ /* ignore */ }
+    renderMyVideos(b);
     if(b.status === 'pending'){
       setChk('⏳ <b>Still in Johnny\u2019s review queue</b> — he reads every request personally. Your code lands in your email the moment he approves it.');
     } else if(b.status === 'approved'){
