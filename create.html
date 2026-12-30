@@ -172,7 +172,7 @@
   </section>
 
   <div id="builder" style="display:none">
-    <div class="unlockbanner">🔓 <b>Studio unlocked!</b> Your approved song: <b id="lockedsong"></b> — add your photos &amp; clips and build. This unlock makes exactly one video, so make it count. 🎬</div>
+    <div class="unlockbanner">🔓 <b>Studio unlocked!</b> <span id="unlocklabel">Your approved song:</span> <b id="lockedsong"></b> <span id="unlocktail">— add your photos &amp; clips and build. This unlock makes exactly one video, so make it count. 🎬</span></div>
 
     <section class="step" id="step1">
       <h2 class="sec"><span class="stepnum">1</span>Pick a format</h2>
@@ -259,7 +259,8 @@ var state = {
   outBlob: null,    // the finished MP4 blob, for the Web Share API
   captions: null,   // suggested captions from the backend (gate jobs)
   captionPlatform: 'tiktok',
-  session: null     // studio session token from a successful unlock
+  session: null,    // studio session token from a successful unlock
+  pass: false       // the unlock was a creator pass (any song, reusable)
 };
 
 function $(id){ return document.getElementById(id); }
@@ -426,8 +427,16 @@ function songById(id){
   for(var i = 0; i < SONGS.length; i++){ if(SONGS[i].id === id) return SONGS[i]; }
   return null;
 }
-function openBuilder(songTitle){
-  $('lockedsong').textContent = songTitle;
+function openBuilder(songTitle, isPass){
+  if(isPass){
+    $('unlocklabel').textContent = 'Your creator pass covers:';
+    $('lockedsong').textContent = 'any song on the list 🎫';
+    $('unlocktail').textContent = '— pick a song, add your photos & clips, and build as many videos as you like until the pass expires. 🎬';
+  } else {
+    $('unlocklabel').textContent = 'Your approved song:';
+    $('lockedsong').textContent = songTitle;
+    $('unlocktail').textContent = '— add your photos & clips and build. This unlock makes exactly one video, so make it count. 🎬';
+  }
   $('builder').style.display = 'block';
 }
 function checkRequest(){
@@ -453,7 +462,8 @@ function checkRequest(){
         var d = new Date(b.codeExpiresAt);
         if(!isNaN(d.getTime())) when = ' Code is good until ' + d.toLocaleDateString() + '.';
       }
-      setChk('✅ <b>Approved!</b> Enter the creation code from Johnny\u2019s email below to unlock the studio.' + when);
+      var passNote = b.pass ? ' This one is a <b>creator pass</b> — it works for any song, as many videos as you like, until it expires.' : '';
+      setChk('✅ <b>Approved!</b> Enter the creation code from Johnny\u2019s email below to unlock the studio.' + when + passNote);
       $('codebox').style.display = 'block';
     } else if(b.status === 'denied'){
       setChk('💌 <b>Johnny\u2019s note:</b> ' + esc(b.denyReason || 'Not this time.') + '<br>Send a fresh request up top anytime — new memories welcome.');
@@ -490,15 +500,20 @@ function unlockRequest(){
     }
     var b = r.body;
     state.session = b.sessionToken;
-    state.song = songById(b.songId) || { id: b.songId, t: b.songTitle };
+    state.pass = !!b.pass;
+    // A creator pass doesn't lock the song: keep the fan's own pick
+    // (falling back to the pass's song when they haven't picked yet).
+    if(!state.pass || !state.song) state.song = songById(b.songId) || { id: b.songId, t: b.songTitle };
     try {
       localStorage.setItem('fsSession', JSON.stringify({
-        token: b.sessionToken, requestId: b.requestId, songId: b.songId, songTitle: b.songTitle, email: email
+        token: b.sessionToken, requestId: b.requestId, songId: b.songId, songTitle: b.songTitle, email: email, pass: state.pass
       }));
     } catch(e){ /* ignore */ }
     $('codebox').style.display = 'none';
-    setChk('🎬 <b>Unlocked!</b> The studio is open below — add your media and build your video.');
-    openBuilder(b.songTitle);
+    setChk(state.pass
+      ? '🎫 <b>Creator pass unlocked!</b> Pick any song, add your media, and build — as many videos as you like until the pass expires.'
+      : '🎬 <b>Unlocked!</b> The studio is open below — add your media and build your video.');
+    openBuilder(b.songTitle, state.pass);
     refreshBuildReady();
     document.getElementById('builder').scrollIntoView({ behavior: 'smooth' });
   }).catch(function(err){
@@ -918,10 +933,11 @@ $('buildbtn').addEventListener('click', buildVideo);
   try { sess = JSON.parse(localStorage.getItem('fsSession') || 'null'); } catch(e){ /* ignore */ }
   if(sess && sess.token){
     state.session = sess.token;
+    state.pass = !!sess.pass;
     state.song = songById(sess.songId) || { id: sess.songId, t: sess.songTitle };
     if(sess.email) $('chkemail').value = sess.email;
     if(sess.requestId) $('chkid').value = sess.requestId;
-    openBuilder(sess.songTitle);
+    openBuilder(sess.songTitle, state.pass);
   }
 })();
 refreshReqReady();
