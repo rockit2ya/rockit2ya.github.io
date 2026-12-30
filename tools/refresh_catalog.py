@@ -41,9 +41,9 @@ SC_TRACKS_URL = SC_USER_URL + "/tracks"
 
 # ---------------------------------------------------------------- fetch
 
-def ytdlp_json(args):
-    extra = os.environ.get("CATALOG_YTDLP_EXTRA", "").split()
-    cmd = ["yt-dlp", "--no-warnings"] + extra + args
+def ytdlp_json(args, extra=()):
+    env_extra = os.environ.get("CATALOG_YTDLP_EXTRA", "").split()
+    cmd = ["yt-dlp", "--no-warnings"] + env_extra + list(extra) + args
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=1200)
     if out.returncode != 0:
         raise RuntimeError("yt-dlp failed: " + out.stderr.strip()[-400:])
@@ -75,7 +75,24 @@ def fetch_yt_listing():
             for e in entries if e.get("id")]
 
 def fetch_yt_video(vid):
-    d = ytdlp_json(["-J", "https://www.youtube.com/watch?v=" + vid])
+    # YouTube intermittently bot-blocks datacenter IPs ("Sign in to confirm
+    # you're not a bot") for the default player client; alternate player
+    # clients often get through from the same IP. Try the default first,
+    # then fall back through other clients before giving up.
+    url = "https://www.youtube.com/watch?v=" + vid
+    attempts = [()]
+    for client in ("ios", "tv", "web_safari", "mweb"):
+        attempts.append(("--extractor-args", "youtube:player_client=" + client))
+    last_err = None
+    d = None
+    for extra in attempts:
+        try:
+            d = ytdlp_json(["-J", url], extra=extra)
+            break
+        except RuntimeError as e:
+            last_err = e
+    if d is None:
+        raise last_err
     return {
         "id": vid,
         "title": (d.get("title") or "").strip(),
@@ -196,7 +213,15 @@ def sync_youtube(rows, notes):
             if sc_e and not has_yt and norm(sc_e["title"]) == cleaned:
                 target = (r, sc_e)
                 break
-        v = fetch_yt_video(vid)
+        try:
+            v = fetch_yt_video(vid)
+        except RuntimeError:
+            # One blocked video must not kill the whole refresh: skip it for
+            # this run (it stays unknown, so the next run retries it) and
+            # say so loudly in the summary.
+            notes.append("WARNING could not fetch YouTube video details, will retry next run: %s (%s)"
+                         % (raw_title, vid))
+            continue
         if target:
             r, sc_e = target
             parsed = parse_sc_card(r["card_html"])
@@ -319,7 +344,13 @@ def sync():
     notes = []
     new_rows = []
     for u in new_urls:  # listing is newest-first; keep that order
-        tr = fetch_sc_track(u)
+        try:
+            tr = fetch_sc_track(u)
+        except RuntimeError:
+            # Same rule as YouTube: one failed track fetch skips that track
+            # for this run (retried next run), never the whole refresh.
+            notes.append("WARNING could not fetch SoundCloud track details, will retry next run: %s" % u)
+            continue
         row = {"card_html": render_sc_card(tr),
                "queue": [{"t": "sc", "ref": tr["url"], "title": tr["title"], "row": 0}]}
         new_rows.append(row)
