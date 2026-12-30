@@ -35,6 +35,11 @@
   .signature{font-family:'Great Vibes',cursive; font-size:clamp(1.8rem,6vw,2.8rem); color:#fff; text-shadow:0 0 18px rgba(255,46,166,.65); margin-top:2px;}
   .tagline{color:var(--muted); margin-top:10px; font-size:1rem; line-height:1.55;}
   .backlink{display:inline-block; margin-top:14px; font-weight:600; font-size:.92rem;}
+  .consentrow{display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:.95rem; line-height:1.5; color:var(--text); cursor:pointer; text-align:left;}
+  .consentrow input{width:19px; height:19px; margin-top:2px; accent-color:#c724ff; flex:none; cursor:pointer;}
+  .consentbtn{appearance:none; cursor:pointer; font-family:'Inter',sans-serif; font-weight:700; font-size:.85rem; color:#fff;
+    background:linear-gradient(90deg,var(--pink),var(--magenta)); border:0; border-radius:999px; padding:7px 16px;}
+  .consentbtn:hover{filter:brightness(1.1);}
   section.step{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid rgba(0,229,255,.30); border-radius:16px; padding:20px 18px; margin-top:26px; box-shadow:0 18px 50px rgba(0,0,0,.5);}
   h2.sec{font-family:'Archivo Black',sans-serif; text-transform:uppercase; font-size:clamp(1.15rem,4.5vw,1.6rem); letter-spacing:.03em;
     background:linear-gradient(180deg,#fdfdff 0%, #c9d4ff 25%, #5f6f9e 45%, #eef3ff 55%, #8fa3d9 68%, #f8fbff 82%, #6d7ea8 100%);
@@ -124,7 +129,7 @@
     <div class="chrome">Create Your Own<br>Music Video 🎬</div>
     <div class="signature">Johnny Rockit2ya</div>
     <p class="tagline">Your photos. Your clips. Johnny's songs.<br>Build your own Rockit2ya music video — free. Send a quick request below, Johnny personally approves it, and your creation code unlocks the studio.</p>
-    <a class="backlink" href="index.html">← Back to Vibe Central</a>
+    <a class="backlink" href="index.html">← Back to Vibe Central</a> · <a class="backlink" href="creations.html">🎬 Fan Creations</a>
   </header>
 
   <section class="step" id="step-req">
@@ -140,6 +145,7 @@
     <div class="fieldrow">
       <label class="fld full"><span>What are you making? (optional)</span><input type="text" id="fannote" maxlength="200" placeholder="e.g. Our beach trip, for Mom's birthday"></label>
     </div>
+    <label class="consentrow"><input type="checkbox" id="fanshowcase"><span>Yes — showcase my video on rockit2ya.com and in the Fan Studio Creations playlist on the Johnny Rockit2ya YouTube channel, with my name <span style="color:var(--muted)">(my email is never shown)</span></span></label>
     <input type="text" id="website" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
     <div style="height:16px"></div>
     <button class="buildbtn" id="reqbtn" disabled>🚀 Send my request</button>
@@ -163,6 +169,7 @@
     <button class="buildbtn" id="chkbtn" type="button">🔎 Check my request</button>
     <p class="status" id="chkstatus" role="status"></p>
     <div id="myvideos" style="display:none"></div>
+    <div id="consentbox" style="display:none"></div>
     <div id="codebox" style="display:none">
       <div class="fieldrow">
         <label class="fld"><span>Creation code — from Johnny's email</span><input type="text" id="chkcode" placeholder="e.g. ab3d-9k2m" maxlength="12" autocomplete="off"></label>
@@ -221,7 +228,7 @@
 
   <footer>
     <div class="sig">Johnny Rockit2ya</div>
-    <p>Love❤️, Peace✌️, and Chicken Grease🍗 — thank you Rockiteers🚀<br><a href="index.html">rockit2ya.com</a></p>
+    <p>Love❤️, Peace✌️, and Chicken Grease🍗 — thank you Rockiteers🚀<br><a href="index.html">rockit2ya.com</a> · <a href="creations.html">Fan Creations 🎬</a></p>
   </footer>
 </div>
 <script>
@@ -394,7 +401,8 @@ function sendRequest(){
   setReqStatus('Sending…');
   fetchJson('POST', API_BASE + '/api/requests', {
     name: f.name, email: f.email, songId: state.song.id,
-    note: $('fannote').value.replace(/\s+/g, ' ').trim(), website: f.website
+    note: $('fannote').value.replace(/\s+/g, ' ').trim(), website: f.website,
+    showcaseConsent: $('fanshowcase').checked
   }).then(function(r){
     $('reqbtn').disabled = false;
     if(r.status !== 201 || !r.body){
@@ -441,6 +449,43 @@ function renderMyVideos(b){
   box.innerHTML = '<div style="margin-top:10px">🎞️ <b>Your videos from this ' + (b.pass ? 'creator pass' : 'request') + '</b> — they stay here permanently:</div>' + rows;
   box.style.display = 'block';
 }
+/* Showcase consent: once a fan has a finished video, they can opt it
+   in or out of the public showcase — the Fan Studio Creations page on
+   rockit2ya.com and the Fan Studio Creations playlist on the Johnny
+   Rockit2ya YouTube channel — right here. One flag covers both
+   destinations. The flag lives on the request record (the studio's
+   /consent endpoint, same email check as this status lookup), and
+   the public page only ever shows name + song + video — never email. */
+function renderConsent(b){
+  var box = $('consentbox');
+  var videos = (b && b.videos) || [];
+  var hasDone = false;
+  for(var i = 0; i < videos.length; i++){ if(videos[i].status === 'done'){ hasDone = true; break; } }
+  if(!b || !hasDone){ box.innerHTML = ''; box.style.display = 'none'; return; }
+  if(b.showcaseConsent){
+    box.innerHTML = '<div style="margin-top:10px">🌟 <b>Your video is showcased</b> on the <a href="creations.html" target="_blank" rel="noopener">Fan Studio Creations</a> page on rockit2ya.com and in the Fan Studio Creations playlist on the Johnny Rockit2ya YouTube channel, with your name. <button type="button" class="consentbtn" id="consentoff">Remove it</button></div>';
+  } else {
+    box.innerHTML = '<div style="margin-top:10px">🌟 Want other Rockiteers to watch your video? <button type="button" class="consentbtn" id="consenton">Showcase my video on rockit2ya.com + YouTube</button> <span style="color:var(--muted)">(your name is shown on rockit2ya.com and in the Fan Studio Creations playlist on the Johnny Rockit2ya YouTube channel — your email never is)</span></div>';
+  }
+  box.style.display = 'block';
+  var on = $('consenton'), off = $('consentoff');
+  if(on) on.addEventListener('click', function(){ setConsent(true); });
+  if(off) off.addEventListener('click', function(){ setConsent(false); });
+}
+function setConsent(want){
+  var id = $('chkid').value.replace(/\s+/g, '').trim();
+  var email = $('chkemail').value.trim();
+  if(!id || !email) return;
+  fetchJson('POST', API_BASE + '/api/requests/' + encodeURIComponent(id) + '/consent', { email: email, consent: want }).then(function(r){
+    if(r.status !== 200 || !r.body){
+      setChk('<b>Could not update that</b> — ' + esc((r.body && r.body.error) || 'try again.'));
+      return;
+    }
+    checkRequest();
+  }).catch(function(){
+    setChk('Could not reach the studio computer — check your connection and try again.');
+  });
+}
 function songById(id){
   for(var i = 0; i < SONGS.length; i++){ if(SONGS[i].id === id) return SONGS[i]; }
   return null;
@@ -467,12 +512,14 @@ function checkRequest(){
     return r.json().catch(function(){ return null; }).then(function(body){ return { status: r.status, body: body }; });
   }).then(function(r){
     if(r.status !== 200 || !r.body){
+      renderConsent(null);
       setChk('<b>Not found</b> — ' + esc((r.body && r.body.error) || 'double-check the Request ID and email.'));
       return;
     }
     var b = r.body;
     try { localStorage.setItem('fsRequest', JSON.stringify({ id: b.id, email: email, name: b.name || '' })); } catch(e){ /* ignore */ }
     renderMyVideos(b);
+    renderConsent(b);
     if(b.status === 'pending'){
       setChk('⏳ <b>Still in Johnny\u2019s review queue</b> — he reads every request personally. Your code lands in your email the moment he approves it.');
     } else if(b.status === 'approved'){
