@@ -744,36 +744,69 @@ function submitChunked(totalBytes){
     }
     var uploadId = r.body.uploadId;
     var sent = 0;
-    var chain = Promise.resolve();
-    state.items.forEach(function(it, fileIndex){
-      var offset = 0, chunkIndex = 0;
-      while(offset < it.file.size){
-        (function(off, ci){
-          chain = chain.then(function(){
-            var slice = it.file.slice(off, off + CHUNK_BYTES);
-            var fd = new FormData();
-            fd.append('fileIndex', String(fileIndex));
-            fd.append('chunkIndex', String(ci));
-            fd.append('chunk', slice, 'chunk');
-            return postChunk(uploadId, fd, sent, totalBytes).then(function(rr){
-              if(rr.status !== 200){
-                throw new Error((rr.body && rr.body.error) || 'A piece of your upload failed — try again.');
-              }
-              sent += slice.size;
-            });
+    var failures = 0; // consecutive failures; any success resets it
+    function wait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+    /* Resync (studio issue #23): ask the studio what it already has,
+       jump the local counters to match, and recompute progress from
+       the server's numbers. Returns false when the session is gone. */
+    function resync(fileIndex, local){
+      return fetchJson('GET', API_BASE + '/api/uploads/' + uploadId, null).then(function(rr){
+        if(rr.status !== 200 || !rr.body || !rr.body.files) return false;
+        sent = rr.body.files.reduce(function(a, f){ return a + f.received; }, 0);
+        var sf = rr.body.files[fileIndex];
+        if(sf) local.chunkIndex = sf.nextChunk;
+        return true;
+      }, function(){ return false; });
+    }
+    function sendFile(fileIndex){
+      var it = state.items[fileIndex];
+      if(!it) return Promise.resolve();
+      var local = { chunkIndex: 0 };
+      function attempt(){
+        var off = local.chunkIndex * CHUNK_BYTES;
+        if(off >= it.file.size) return sendFile(fileIndex + 1);
+        var slice = it.file.slice(off, off + CHUNK_BYTES);
+        var ci = local.chunkIndex;
+        var fd = new FormData();
+        fd.append('fileIndex', String(fileIndex));
+        fd.append('chunkIndex', String(ci));
+        fd.append('chunk', slice, 'chunk');
+        return postChunk(uploadId, fd, sent, totalBytes).then(function(rr){
+          if(rr.status === 200){
+            failures = 0;
+            sent += slice.size;
+            local.chunkIndex = ci + 1;
+            return attempt();
+          }
+          throw new Error((rr.body && rr.body.error) || 'A piece of your upload failed.');
+        }).catch(function(err){
+          failures++;
+          if(failures > 12){
+            throw new Error('The connection kept dropping — your upload could not finish. Check your connection and try again.');
+          }
+          setStatus('<b>Uploading your media…</b> the connection hiccuped — reconnecting and picking up where it left off, nothing is lost.', Math.max(1, Math.round(sent / totalBytes * 10)));
+          return wait(3000).then(function(){ return resync(fileIndex, local); }).then(function(alive){
+            if(!alive && failures > 2){
+              throw new Error('The studio computer stopped answering — it may have gone to sleep. Wake it and try again.');
+            }
+            return attempt();
           });
-        })(offset, chunkIndex);
-        offset += CHUNK_BYTES; chunkIndex++;
+        });
       }
-    });
-    return chain.then(function(){
-      return fetchJson('POST', API_BASE + '/api/uploads/' + uploadId + '/complete', null);
-    }).then(function(r2){
-      if(r2.status !== 201 || !r2.body || !r2.body.id){
+      return attempt();
+    }
+    function complete(tries){
+      return fetchJson('POST', API_BASE + '/api/uploads/' + uploadId + '/complete', null).then(function(r2){
+        if(r2.status === 201 && r2.body && r2.body.id) return r2.body.id;
         throw new Error((r2.body && r2.body.error) || 'The studio computer could not accept that upload.');
-      }
-      return r2.body.id;
-    });
+      }, function(err){
+        /* The completion is idempotent on the studio side (issue
+           #23), so a lost response is safe to retry. */
+        if(tries < 3) return wait(3000).then(function(){ return complete(tries + 1); });
+        throw err;
+      });
+    }
+    return sendFile(0).then(function(){ return complete(0); });
   });
 }
 function pollJob(id){
